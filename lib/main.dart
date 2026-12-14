@@ -36,6 +36,12 @@ Future<void> main() async {
   final database = AppDatabase();
   if (kDebugMode) {
     await seedDemoData(database);
+  } else {
+    // Every build needs at least the default admin account, settings
+    // and tax brackets to be usable — only the demo business records
+    // above are debug-only (see CLAUDE.md "Seed demo data... in debug
+    // mode").
+    await seedEssentialData(database);
   }
 
   // "Daily at app start" (CLAUDE.md Backup & Restore): at most once a
