@@ -48,16 +48,16 @@ void main() {
   });
 
   group('amountInWordsDzd', () {
-    test('capitalizes the first word and names dinars/centimes', () {
-      expect(amountInWordsDzd(320050), 'Trois mille deux cents dinars algériens et cinquante centimes');
+    test('capitalizes the first word and names dinars', () {
+      expect(amountInWordsDzd(3200), 'Trois mille deux cents dinars algériens');
     });
 
-    test('singular dinar/centime when the amount is exactly 1', () {
-      expect(amountInWordsDzd(101), 'Un dinar algérien et un centime');
+    test('singular dinar when the amount is exactly 1', () {
+      expect(amountInWordsDzd(1), 'Un dinar algérien');
     });
 
-    test('omits the centimes clause when there are none', () {
-      expect(amountInWordsDzd(100000), 'Mille dinars algériens');
+    test('plural dinars for any other whole amount', () {
+      expect(amountInWordsDzd(1000), 'Mille dinars algériens');
     });
 
     test('rejects a negative amount', () {

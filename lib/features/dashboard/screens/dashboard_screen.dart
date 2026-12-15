@@ -18,7 +18,7 @@ class DashboardScreen extends ConsumerWidget {
   static final _amountFormat = NumberFormat.currency(
     locale: 'fr_FR',
     symbol: 'DA',
-    decimalDigits: 2,
+    decimalDigits: 0,
   );
 
   @override
@@ -117,9 +117,9 @@ class DashboardScreen extends ConsumerWidget {
                         child: financeAsync.when(
                           data: (f) => FinanceCard(
                             label: strings.dashboardTurnover,
-                            amount: f.turnover / 100,
+                            amount: f.turnover.toDouble(),
                             subtitle: strings.dashboardTurnoverSubtitle(
-                              _amountFormat.format(f.milkMargin / 100),
+                              _amountFormat.format(f.milkMargin),
                             ),
                             icon: Icons.payments_rounded,
                             accentColor: AppTheme.primaryGreen,
@@ -133,7 +133,7 @@ class DashboardScreen extends ConsumerWidget {
                         child: financeAsync.when(
                           data: (f) => FinanceCard(
                             label: strings.dashboardGrossProfit,
-                            amount: f.grossProfit / 100,
+                            amount: f.grossProfit.toDouble(),
                             subtitle: strings.dashboardGrossProfitSubtitle,
                             icon: Icons.show_chart_rounded,
                             accentColor: const Color(0xFF1565C0),
@@ -148,9 +148,9 @@ class DashboardScreen extends ConsumerWidget {
                         child: financeAsync.when(
                           data: (f) => FinanceCard(
                             label: strings.dashboardNetProfit,
-                            amount: f.netProfit / 100,
+                            amount: f.netProfit.toDouble(),
                             subtitle: strings.dashboardNetProfitSubtitle(
-                              _amountFormat.format(f.totalExpenses / 100),
+                              _amountFormat.format(f.totalExpenses),
                             ),
                             icon: Icons.savings_rounded,
                             accentColor: const Color(0xFF6A1B9A),
@@ -165,7 +165,7 @@ class DashboardScreen extends ConsumerWidget {
                         child: cashAsync.when(
                           data: (balance) => FinanceCard(
                             label: strings.dashboardCashBalance,
-                            amount: balance / 100,
+                            amount: balance.toDouble(),
                             icon: Icons.account_balance_wallet_rounded,
                             accentColor: const Color(0xFFB8860B),
                             negative: balance < 0,
@@ -179,7 +179,7 @@ class DashboardScreen extends ConsumerWidget {
                         child: creancesAsync.when(
                           data: (total) => FinanceCard(
                             label: strings.dashboardClientDebts,
-                            amount: total / 100,
+                            amount: total.toDouble(),
                             icon: Icons.receipt_long_rounded,
                             accentColor: const Color(0xFFD84315),
                           ),

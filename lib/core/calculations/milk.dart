@@ -11,7 +11,7 @@ double computeCollectionGap({required double totalCollected, required double tot
 
 /// `montantLait` and `primes` are what the coop now owes the breeder for
 /// this period; `outstandingDebit` is their current feed-credit balance
-/// (debit - credit so far, in centimes — can be negative if they're
+/// (debit - credit so far, in whole dinars — can be negative if they're
 /// already in credit from an unpaid prior period, which only increases
 /// what's due now).
 int computeMilkStatementNet({

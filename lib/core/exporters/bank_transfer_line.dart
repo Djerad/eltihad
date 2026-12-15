@@ -3,13 +3,13 @@
 /// module only ever see this plain model, built by
 /// `BankTransferService` from the authoritative milk-statement amounts.
 class BankTransferLine {
-  const BankTransferLine({required this.beneficiaryName, required this.rib, required this.amountCentimes});
+  const BankTransferLine({required this.beneficiaryName, required this.rib, required this.montantDa});
 
   final String beneficiaryName;
 
   /// Exactly 20 digits (validated before a line ever reaches here).
   final String rib;
 
-  /// Centimes (rule 7) — always > 0 (validated before export).
-  final int amountCentimes;
+  /// Whole dinars (rule 7) — always > 0 (validated before export).
+  final int montantDa;
 }

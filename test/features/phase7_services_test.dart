@@ -322,8 +322,8 @@ Future<void> _seedSpread(AppDatabase db) async {
           code: 'PRD-001',
           designation: 'Son de blé',
           unite: 'Sac 50kg',
-          prixAchat: 280000,
-          prixVente: 320000,
+          prixAchat: 2800,
+          prixVente: 3200,
           tvaRate: 0.19,
         ),
       );

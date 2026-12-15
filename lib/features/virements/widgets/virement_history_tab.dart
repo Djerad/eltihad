@@ -15,7 +15,7 @@ import 'virement_detail_dialog.dart';
 
 final _dateFormat = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
 final _periodFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
 /// Every previously-generated export, with its status-workflow actions
 /// (CLAUDE.md section 7: generated/downloaded/submitted/confirmed/
@@ -80,7 +80,7 @@ class VirementHistoryTab extends ConsumerWidget {
       Text(_dateFormat.format(export.createdAt), overflow: TextOverflow.ellipsis),
       Text(summary.createdByName, overflow: TextOverflow.ellipsis),
       Text('${export.beneficiaryCount}'),
-      Text(_amountFormat.format(export.totalAmount / 100), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(export.totalAmount), overflow: TextOverflow.ellipsis),
       _StatusChip(statut: export.statut, strings: strings),
       Row(
         mainAxisSize: MainAxisSize.min,

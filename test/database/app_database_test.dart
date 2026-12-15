@@ -14,8 +14,8 @@ void main() {
     await db.close();
   });
 
-  test('creates all 22 tables with schema version 2', () async {
-    expect(db.schemaVersion, 2);
+  test('creates all 23 tables with schema version 3', () async {
+    expect(db.schemaVersion, 3);
 
     final tableNames = db.allTables.map((t) => t.actualTableName).toSet();
     expect(tableNames, {
@@ -27,6 +27,7 @@ void main() {
       'fournisseurs',
       'laiteries',
       'produits',
+      'produit_unites',
       'stock_movements',
       'documents',
       'document_lines',

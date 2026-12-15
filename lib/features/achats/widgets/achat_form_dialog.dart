@@ -7,6 +7,7 @@ import '../../../core/providers/locale_providers.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../../fournisseurs/fournisseurs_providers.dart';
@@ -33,6 +34,7 @@ class _AchatFormDialogState extends ConsumerState<AchatFormDialog> {
   final _formKey = GlobalKey<FormState>();
   int? _fournisseurId;
   late DateTime _date;
+  late String _paymentMode;
   late List<AchatLineDraft> _lines;
   bool _saving = false;
 
@@ -45,6 +47,7 @@ class _AchatFormDialogState extends ConsumerState<AchatFormDialog> {
     super.initState();
     _fournisseurId = widget.document?.tiersId;
     _date = widget.document?.date ?? DateTime.now();
+    _paymentMode = widget.document?.paymentMode ?? achatPaymentModes.first;
     _lines = widget.initialLines.isEmpty
         ? [AchatLineDraft()]
         : [for (final line in widget.initialLines) AchatLineDraft.fromLine(line)];
@@ -106,6 +109,7 @@ class _AchatFormDialogState extends ConsumerState<AchatFormDialog> {
           documentId: widget.document!.id,
           fournisseurId: _fournisseurId!,
           date: _date,
+          paymentMode: _paymentMode,
           lines: lineInputs,
         );
       } else {
@@ -113,6 +117,7 @@ class _AchatFormDialogState extends ConsumerState<AchatFormDialog> {
           actingUser: actingUser,
           fournisseurId: _fournisseurId!,
           date: _date,
+          paymentMode: _paymentMode,
           lines: lineInputs,
         );
       }
@@ -151,13 +156,13 @@ class _AchatFormDialogState extends ConsumerState<AchatFormDialog> {
                     Expanded(
                       flex: 2,
                       child: fournisseursAsync.when(
-                        data: (fournisseurs) => DropdownButtonFormField<int>(
-                          initialValue: _fournisseurId,
+                        data: (fournisseurs) => SearchableDropdownField<Fournisseur>(
+                          items: fournisseurs,
+                          itemLabel: (f) => f.nom,
+                          value: fournisseurs.where((f) => f.id == _fournisseurId).firstOrNull,
+                          enabled: _editable,
                           decoration: InputDecoration(labelText: strings.achatsFieldFournisseur),
-                          items: [
-                            for (final f in fournisseurs) DropdownMenuItem(value: f.id, child: Text(f.nom)),
-                          ],
-                          onChanged: _editable ? (value) => setState(() => _fournisseurId = value) : null,
+                          onChanged: (f) => setState(() => _fournisseurId = f?.id),
                           validator: (v) => v == null ? strings.achatsFournisseurRequired : null,
                         ),
                         loading: () => const LinearProgressIndicator(),
@@ -175,6 +180,15 @@ class _AchatFormDialogState extends ConsumerState<AchatFormDialog> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: AppTheme.spaceMd),
+                SearchableDropdownField<String>(
+                  items: achatPaymentModes,
+                  itemLabel: strings.achatsPaymentModeLabel,
+                  value: _paymentMode,
+                  enabled: _editable,
+                  decoration: InputDecoration(labelText: strings.achatsFieldPaymentMode),
+                  onChanged: (value) => setState(() => _paymentMode = value ?? _paymentMode),
                 ),
                 const SizedBox(height: AppTheme.spaceLg),
                 Text(strings.achatsLinesTitle, style: Theme.of(context).textTheme.titleMedium),
@@ -232,7 +246,7 @@ class _TotalsSummary extends StatelessWidget {
   final AppStrings strings;
   final DocumentTotals totals;
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context) {
@@ -250,7 +264,7 @@ class _TotalsSummary extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, int centimes, {bool bold = false}) {
+  Widget _line(String label, int montant, {bool bold = false}) {
     final style = TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal, fontSize: bold ? 16 : 14);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -259,7 +273,7 @@ class _TotalsSummary extends StatelessWidget {
         children: [
           SizedBox(width: 120, child: Text(label, style: style, textAlign: TextAlign.end)),
           const SizedBox(width: AppTheme.spaceMd),
-          SizedBox(width: 160, child: Text(_amountFormat.format(centimes / 100), style: style, textAlign: TextAlign.end)),
+          SizedBox(width: 160, child: Text(_amountFormat.format(montant), style: style, textAlign: TextAlign.end)),
         ],
       ),
     );

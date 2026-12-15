@@ -60,6 +60,10 @@ class ClientsService {
 
   /// Records a payment against the client's balance: credits the ledger,
   /// and — if paid in cash — posts the matching `cash_movements` IN.
+  /// Capped at the current balance — a payment can never overshoot into a
+  /// negative balance (checked here too, not only in the dialog's
+  /// validator, since the balance can change between opening the dialog
+  /// and submitting it).
   Future<void> recordPayment({
     required User actingUser,
     required int clientId,
@@ -70,6 +74,10 @@ class ClientsService {
     _requireManager(actingUser);
     if (montant <= 0) {
       throw StateError('Le montant doit être positif.');
+    }
+    final balance = await _currentBalance(clientId);
+    if (montant > balance) {
+      throw StateError('Le montant ne peut pas dépasser le solde actuel.');
     }
     final effectiveLibelle = _blankToNull(libelle) ?? 'Paiement client';
     await _db.transaction(() async {
@@ -107,6 +115,18 @@ class ClientsService {
     });
   }
 
+  /// One-shot version of `watchBalances`'s sum, for validating a single
+  /// payment against the balance at submit time.
+  Future<int> _currentBalance(int clientId) async {
+    final debitSum = _db.tiersMovements.debit.sum();
+    final creditSum = _db.tiersMovements.credit.sum();
+    final query = _db.selectOnly(_db.tiersMovements)
+      ..addColumns([debitSum, creditSum])
+      ..where(_db.tiersMovements.tiersType.equals('CLIENT') & _db.tiersMovements.tiersId.equals(clientId));
+    final row = await query.getSingle();
+    return (row.read(debitSum) ?? 0) - (row.read(creditSum) ?? 0);
+  }
+
   Future<void> create({
     required User actingUser,
     required String code,
@@ -118,6 +138,7 @@ class ClientsService {
     String? article,
     String? activite,
     String? telephone,
+    int? isEleveurId,
   }) async {
     _requireManager(actingUser);
     try {
@@ -132,6 +153,7 @@ class ClientsService {
               article: Value(_blankToNull(article)),
               activite: Value(_blankToNull(activite)),
               telephone: Value(_blankToNull(telephone)),
+              isEleveurId: Value(isEleveurId),
             ),
           );
     } catch (e) {

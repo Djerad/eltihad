@@ -9,11 +9,15 @@ import '../../auth/auth_providers.dart';
 import '../stock_providers.dart';
 
 /// Records a manual stock correction (inventory count, loss, breakage...).
-/// Positive quantity increases stock, negative decreases it.
+/// The user simply edits the quantity to its correct value — the dialog
+/// computes the +/- delta against the current stock and posts that as the
+/// underlying ADJUST movement, so staff never have to do that math
+/// themselves.
 class StockAdjustmentDialog extends ConsumerStatefulWidget {
-  const StockAdjustmentDialog({super.key, required this.produit});
+  const StockAdjustmentDialog({super.key, required this.produit, required this.currentStock});
 
   final Produit produit;
+  final double currentStock;
 
   @override
   ConsumerState<StockAdjustmentDialog> createState() => _StockAdjustmentDialogState();
@@ -21,9 +25,15 @@ class StockAdjustmentDialog extends ConsumerStatefulWidget {
 
 class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _quantiteController = TextEditingController();
+  late final TextEditingController _quantiteController;
   final _noteController = TextEditingController();
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _quantiteController = TextEditingController(text: _trimZero(widget.currentStock));
+  }
 
   @override
   void dispose() {
@@ -34,8 +44,16 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
 
+    final strings = ref.read(appStringsProvider);
+    final newQuantite = double.parse(_quantiteController.text.trim().replaceAll(',', '.'));
+    final delta = newQuantite - widget.currentStock;
+    if (delta == 0) {
+      showErrorSnackbar(context, strings.stockQuantiteUnchanged);
+      return;
+    }
+
+    setState(() => _saving = true);
     final actingUser = ref.read(currentUserProvider);
     if (actingUser == null) return;
 
@@ -43,17 +61,20 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
       await ref.read(stockServiceProvider).createAdjustment(
             actingUser: actingUser,
             produitId: widget.produit.id,
-            quantite: double.parse(_quantiteController.text.trim().replaceAll(',', '.')),
+            quantite: delta,
             note: _noteController.text,
           );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      final message = e is StateError ? e.message : ref.read(appStringsProvider).genericError;
+      final message = e is StateError ? e.message : strings.genericError;
       if (mounted) showErrorSnackbar(context, message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  static String _trimZero(double value) =>
+      value == value.roundToDouble() ? value.toInt().toString() : value.toString();
 
   @override
   Widget build(BuildContext context) {
@@ -69,12 +90,14 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                strings.stockCurrentStockLabel(_trimZero(widget.currentStock)),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppTheme.spaceMd),
               TextFormField(
                 controller: _quantiteController,
-                decoration: InputDecoration(
-                  labelText: strings.stockFieldQuantite,
-                  helperText: strings.stockQuantiteHelper,
-                ),
+                decoration: InputDecoration(labelText: strings.stockFieldQuantite),
                 keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
                 validator: (v) =>
                     (v == null || double.tryParse(v.trim().replaceAll(',', '.')) == null)

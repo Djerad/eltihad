@@ -26,7 +26,7 @@ class FinanceCard extends StatelessWidget {
   final Color accentColor;
   final bool negative;
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context) {

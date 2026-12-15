@@ -68,27 +68,19 @@ String _wordsUnder100(int n) {
   return 'quatre-vingt-dix-${_units[rem - 10]}';
 }
 
-/// Spells out a DZD amount (stored as centimes) for the printed invoice
-/// mention, e.g. "Trois mille deux cents dinars algériens et cinquante
-/// centimes".
-String amountInWordsDzd(int centimes) {
-  if (centimes < 0) {
+/// Spells out a DZD amount (stored as whole dinars, CLAUDE.md rule 7) for
+/// the printed invoice mention, e.g. "Trois mille deux cents dinars
+/// algériens". There is no centime subdivision to spell out — the
+/// cooperative never deals in fractional DA.
+String amountInWordsDzd(int dinars) {
+  if (dinars < 0) {
     throw ArgumentError('Le montant ne peut pas être négatif.');
   }
-  final dinars = centimes ~/ 100;
-  final centimesRest = centimes % 100;
 
   final words = numberToFrenchWords(dinars);
   final buffer = StringBuffer()
     ..write(words[0].toUpperCase())
     ..write(words.substring(1))
     ..write(dinars == 1 ? ' dinar algérien' : ' dinars algériens');
-
-  if (centimesRest > 0) {
-    buffer
-      ..write(' et ')
-      ..write(numberToFrenchWords(centimesRest))
-      ..write(centimesRest == 1 ? ' centime' : ' centimes');
-  }
   return buffer.toString();
 }

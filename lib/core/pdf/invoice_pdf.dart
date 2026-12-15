@@ -10,7 +10,7 @@ import '../../database/settings_keys.dart';
 import '../calculations/amount_in_words.dart';
 import 'pdf_fonts.dart';
 
-final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 final _qtyFormat = NumberFormat.decimalPattern('fr_FR');
 final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
 final _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
@@ -232,9 +232,9 @@ pw.Widget _linesTable(List<DocumentLine> lines) {
         [
           line.designation,
           _qtyFormat.format(line.quantite),
-          _amountFormat.format(line.prixUnitaire / 100),
+          _amountFormat.format(line.prixUnitaire),
           '${(line.tvaRate * 100).toStringAsFixed(0)} %',
-          _amountFormat.format(line.totalHt / 100),
+          _amountFormat.format(line.totalHt),
         ],
     ],
   );
@@ -242,10 +242,10 @@ pw.Widget _linesTable(List<DocumentLine> lines) {
 
 pw.Widget _totalsBlock(Document document) {
   final rows = <List<String>>[
-    ['Total HT', _amountFormat.format(document.totalHt / 100)],
-    ['Total TVA', _amountFormat.format(document.totalTva / 100)],
-    if (document.timbre > 0) ['Droit de timbre', _amountFormat.format(document.timbre / 100)],
-    ['Total TTC', _amountFormat.format(document.totalTtc / 100)],
+    ['Total HT', _amountFormat.format(document.totalHt)],
+    ['Total TVA', _amountFormat.format(document.totalTva)],
+    if (document.timbre > 0) ['Droit de timbre', _amountFormat.format(document.timbre)],
+    ['Total TTC', _amountFormat.format(document.totalTtc)],
   ];
 
   return pw.Align(

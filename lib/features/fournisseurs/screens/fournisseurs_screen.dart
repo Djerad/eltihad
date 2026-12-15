@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/responsive_table.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../fournisseurs_providers.dart';
+import '../fournisseurs_service.dart';
 import '../widgets/fournisseur_form_dialog.dart';
+import '../widgets/fournisseur_history_dialog.dart';
+import '../widgets/fournisseur_payment_dialog.dart';
 
 class FournisseursScreen extends ConsumerStatefulWidget {
   const FournisseursScreen({super.key});
@@ -23,6 +28,8 @@ class _FournisseursScreenState extends ConsumerState<FournisseursScreen> {
   final _searchController = TextEditingController();
   String _query = '';
 
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -31,7 +38,7 @@ class _FournisseursScreenState extends ConsumerState<FournisseursScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fournisseursAsync = ref.watch(fournisseursListProvider);
+    final balancesAsync = ref.watch(fournisseurBalancesProvider);
     final canEdit = ref.watch(currentUserProvider)?.role != 'CAISSIER';
     final strings = ref.watch(appStringsProvider);
 
@@ -57,35 +64,25 @@ class _FournisseursScreenState extends ConsumerState<FournisseursScreen> {
         const SizedBox(height: AppTheme.spaceMd),
         Expanded(
           child: Card(
-            child: fournisseursAsync.when(
+            child: balancesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(child: Text(strings.errorLabel(error))),
-              data: (fournisseurs) {
+              data: (balances) {
                 final filtered = _query.isEmpty
-                    ? fournisseurs
-                    : fournisseurs.where((f) => f.nom.toLowerCase().contains(_query)).toList();
+                    ? balances
+                    : balances.where((b) => b.fournisseur.nom.toLowerCase().contains(_query)).toList();
 
-                if (filtered.isEmpty) {
-                  return Center(child: Text(strings.fournisseursEmptyLabel));
-                }
-
-                return SingleChildScrollView(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width),
-                      child: DataTable(
-                        columns: [
-                          DataColumn(label: Text(strings.fournisseursFieldNom)),
-                          DataColumn(label: Text(strings.fournisseursFieldRc)),
-                          DataColumn(label: Text(strings.fournisseursFieldTelephone)),
-                          DataColumn(label: Text(strings.fournisseursFieldAdresse)),
-                          const DataColumn(label: Text('')),
-                        ],
-                        rows: [for (final f in filtered) _row(context, strings, f, canEdit)],
-                      ),
-                    ),
-                  ),
+                return ResponsiveTable(
+                  emptyLabel: strings.fournisseursEmptyLabel,
+                  columns: [
+                    ResponsiveColumn(strings.fournisseursFieldNom, flex: 2),
+                    ResponsiveColumn(strings.fournisseursFieldRc, flex: 1, hideOnCompact: true),
+                    ResponsiveColumn(strings.fournisseursFieldTelephone, flex: 1, hideOnCompact: true),
+                    ResponsiveColumn(strings.fournisseursFieldAdresse, flex: 2, hideOnCompact: true),
+                    ResponsiveColumn(strings.fournisseursColSolde, flex: 1, alignment: AlignmentDirectional.centerEnd),
+                    ResponsiveColumn(strings.actions, flex: 2, alignment: AlignmentDirectional.centerEnd),
+                  ],
+                  rows: [for (final b in filtered) _row(context, strings, b, canEdit)],
                 );
               },
             ),
@@ -95,35 +92,59 @@ class _FournisseursScreenState extends ConsumerState<FournisseursScreen> {
     );
   }
 
-  DataRow _row(BuildContext context, AppStrings strings, Fournisseur fournisseur, bool canEdit) {
-    return DataRow(
-      cells: [
-        DataCell(Text(fournisseur.nom)),
-        DataCell(Text(fournisseur.rc ?? '')),
-        DataCell(Text(fournisseur.telephone ?? '')),
-        DataCell(Text(fournisseur.adresse ?? '', overflow: TextOverflow.ellipsis)),
-        DataCell(
-          canEdit
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                      onPressed: () => showDialog(
-                        context: context,
-                        builder: (_) => FournisseurFormDialog(fournisseur: fournisseur),
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.delete_outline, size: 20, color: Theme.of(context).colorScheme.error),
-                      onPressed: () => _delete(context, strings, fournisseur),
-                    ),
-                  ],
-                )
-              : const SizedBox.shrink(),
+  List<Widget> _row(BuildContext context, AppStrings strings, FournisseurBalance balance, bool canEdit) {
+    final fournisseur = balance.fournisseur;
+    final weOwe = balance.balance > 0;
+    return [
+      Text(
+        fournisseur.nom,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+        overflow: TextOverflow.ellipsis,
+      ),
+      Text(fournisseur.rc ?? '', overflow: TextOverflow.ellipsis),
+      Text(fournisseur.telephone ?? '', overflow: TextOverflow.ellipsis),
+      Text(fournisseur.adresse ?? '', overflow: TextOverflow.ellipsis),
+      Text(
+        _amountFormat.format(balance.balance),
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: weOwe ? Theme.of(context).colorScheme.error : null,
         ),
-      ],
-    );
+      ),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.history, size: 20),
+            tooltip: strings.fournisseursHistoryTooltip,
+            onPressed: () =>
+                showDialog(context: context, builder: (_) => FournisseurHistoryDialog(fournisseur: fournisseur)),
+          ),
+          if (canEdit) ...[
+            IconButton(
+              icon: const Icon(Icons.payments_outlined, size: 20, color: Colors.orange),
+              tooltip: strings.fournisseursPaymentTooltip,
+              onPressed: () => showDialog(
+                context: context,
+                builder: (_) => FournisseurPaymentDialog(fournisseur: fournisseur, balance: balance.balance),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              tooltip: strings.edit,
+              onPressed: () =>
+                  showDialog(context: context, builder: (_) => FournisseurFormDialog(fournisseur: fournisseur)),
+            ),
+            IconButton(
+              icon: Icon(Icons.delete_outline, size: 20, color: Theme.of(context).colorScheme.error),
+              tooltip: strings.delete,
+              onPressed: () => _delete(context, strings, fournisseur),
+            ),
+          ],
+        ],
+      ),
+    ];
   }
 
   Future<void> _delete(BuildContext context, AppStrings strings, Fournisseur fournisseur) async {

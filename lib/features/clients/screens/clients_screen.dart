@@ -28,7 +28,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   final _searchController = TextEditingController();
   String _query = '';
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   void dispose() {
@@ -109,7 +109,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
       Text(client.activite ?? '', overflow: TextOverflow.ellipsis),
       Text(client.telephone ?? '', overflow: TextOverflow.ellipsis),
       Text(
-        _amountFormat.format(balance.balance / 100),
+        _amountFormat.format(balance.balance),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontWeight: FontWeight.bold,

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../auth/auth_providers.dart';
 import '../depenses_providers.dart';
 import '../depenses_service.dart';
@@ -50,7 +51,7 @@ class _ExpenseFormDialogState extends ConsumerState<ExpenseFormDialog> {
             actingUser: actingUser,
             categoryId: _categoryId!,
             date: _date,
-            montant: (double.parse(_montantController.text.trim().replaceAll(',', '.')) * 100).round(),
+            montant: double.parse(_montantController.text.trim().replaceAll(',', '.')).round(),
             libelle: _libelleController.text,
             paymentMode: _paymentMode,
           );
@@ -79,11 +80,12 @@ class _ExpenseFormDialogState extends ConsumerState<ExpenseFormDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               categoriesAsync.when(
-                data: (categories) => DropdownButtonFormField<int>(
-                  initialValue: _categoryId,
+                data: (categories) => SearchableDropdownField(
+                  items: categories,
+                  itemLabel: (c) => c.nom,
+                  value: categories.where((c) => c.id == _categoryId).firstOrNull,
                   decoration: InputDecoration(labelText: strings.depensesFieldCategory),
-                  items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.nom))],
-                  onChanged: (value) => setState(() => _categoryId = value),
+                  onChanged: (c) => setState(() => _categoryId = c?.id),
                   validator: (v) => v == null ? strings.depensesCategoryRequired : null,
                 ),
                 loading: () => const LinearProgressIndicator(),
@@ -115,14 +117,12 @@ class _ExpenseFormDialogState extends ConsumerState<ExpenseFormDialog> {
                 ],
               ),
               const SizedBox(height: AppTheme.spaceMd),
-              DropdownButtonFormField<String>(
-                initialValue: _paymentMode,
+              SearchableDropdownField<String>(
+                items: expensePaymentModes,
+                itemLabel: strings.depensesPaymentModeLabel,
+                value: _paymentMode,
                 decoration: InputDecoration(labelText: strings.depensesFieldPaymentMode),
-                items: [
-                  for (final m in expensePaymentModes)
-                    DropdownMenuItem(value: m, child: Text(strings.depensesPaymentModeLabel(m))),
-                ],
-                onChanged: (value) => setState(() => _paymentMode = value!),
+                onChanged: (value) => setState(() => _paymentMode = value ?? _paymentMode),
               ),
               const SizedBox(height: AppTheme.spaceMd),
               TextFormField(

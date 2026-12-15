@@ -8,8 +8,7 @@ import '../../../database/app_database.dart';
 class VenteLineDraft {
   VenteLineDraft({this.produitId, double quantite = 1, int? prixUnitaire, double? tvaRate})
       : quantiteController = TextEditingController(text: _trimZero(quantite)),
-        prixUnitaireController =
-            TextEditingController(text: prixUnitaire == null ? '' : _trimZero(prixUnitaire / 100)),
+        prixUnitaireController = TextEditingController(text: prixUnitaire == null ? '' : prixUnitaire.toString()),
         tvaController = TextEditingController(text: tvaRate == null ? '' : _trimZero(tvaRate * 100));
 
   factory VenteLineDraft.fromLine(DocumentLine line) => VenteLineDraft(
@@ -27,7 +26,7 @@ class VenteLineDraft {
   double get quantite => double.tryParse(quantiteController.text.trim().replaceAll(',', '.')) ?? 0;
 
   int get prixUnitaire =>
-      ((double.tryParse(prixUnitaireController.text.trim().replaceAll(',', '.')) ?? 0) * 100).round();
+      (double.tryParse(prixUnitaireController.text.trim().replaceAll(',', '.')) ?? 0).round();
 
   double get tvaRate => (double.tryParse(tvaController.text.trim().replaceAll(',', '.')) ?? 0) / 100;
 

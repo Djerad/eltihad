@@ -5,6 +5,7 @@ import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../widgets/informations_tab.dart';
 import '../widgets/taux_tab.dart';
+import '../widgets/unites_tab.dart';
 import '../widgets/utilisateurs_tab.dart';
 
 /// ADMIN-only settings: cooperative info, tax rates, users & roles.
@@ -18,7 +19,7 @@ class ParametresScreen extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
           Material(
@@ -31,12 +32,13 @@ class ParametresScreen extends ConsumerWidget {
                 Tab(text: strings.settingsTabInfo),
                 Tab(text: strings.settingsTabTaux),
                 Tab(text: strings.settingsTabUsers),
+                Tab(text: strings.settingsTabUnites),
               ],
             ),
           ),
           const Expanded(
             child: TabBarView(
-              children: [InformationsTab(), TauxTab(), UtilisateursTab()],
+              children: [InformationsTab(), TauxTab(), UtilisateursTab(), UnitesTab()],
             ),
           ),
         ],

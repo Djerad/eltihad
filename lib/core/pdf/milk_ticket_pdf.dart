@@ -9,7 +9,7 @@ import '../../database/app_database.dart';
 import '../../database/settings_keys.dart';
 import 'pdf_fonts.dart';
 
-final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 final _qtyFormat = NumberFormat.decimalPattern('fr_FR');
 final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
 final _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
@@ -50,11 +50,11 @@ Future<Uint8List> buildMilkTicketPdf({
           _row('Période', '${_dateFormat.format(statement.periodStart)} - ${_dateFormat.format(statement.periodEnd)}'),
           pw.Divider(thickness: 0.5),
           _row('Total litres', _qtyFormat.format(statement.totalLitres)),
-          _row('Montant lait', _amountFormat.format(statement.montantLait / 100)),
-          _row('Primes', _amountFormat.format(statement.primes / 100)),
-          _row('Déduction aliments', _amountFormat.format(statement.deductionAliments / 100)),
+          _row('Montant lait', _amountFormat.format(statement.montantLait)),
+          _row('Primes', _amountFormat.format(statement.primes)),
+          _row('Déduction aliments', _amountFormat.format(statement.deductionAliments)),
           pw.Divider(thickness: 0.5),
-          _row('NET À PAYER', _amountFormat.format(statement.net / 100), bold: true),
+          _row('NET À PAYER', _amountFormat.format(statement.net), bold: true),
           pw.SizedBox(height: 10),
           pw.Text('Imprimé le ${_dateTimeFormat.format(DateTime.now())}', style: const pw.TextStyle(fontSize: 7)),
           pw.SizedBox(height: 16),

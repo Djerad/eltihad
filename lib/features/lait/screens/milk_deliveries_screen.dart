@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/pdf/milk_delivery_pdf.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
@@ -10,6 +11,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/responsive_table.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
+import '../../settings/settings_providers.dart';
 import '../laiteries_providers.dart';
 import '../lait_providers.dart';
 import '../widgets/milk_delivery_form_dialog.dart';
@@ -21,7 +23,7 @@ class MilkDeliveriesScreen extends ConsumerWidget {
   const MilkDeliveriesScreen({super.key});
 
   static final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
   static final _qtyFormat = NumberFormat.decimalPattern('fr_FR');
 
   @override
@@ -66,7 +68,7 @@ class MilkDeliveriesScreen extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(child: Text(strings.errorLabel(error))),
               data: (deliveries) {
-                final laiteriesById = {for (final l in laiteriesAsync.valueOrNull ?? []) l.id: l.nom};
+                final laiteriesById = {for (final l in laiteriesAsync.valueOrNull ?? []) l.id: l};
                 return ResponsiveTable(
                   emptyLabel: strings.laitNoDelivery,
                   columns: [
@@ -83,7 +85,7 @@ class MilkDeliveriesScreen extends ConsumerWidget {
                     ResponsiveColumn(strings.actions, flex: 1, alignment: AlignmentDirectional.centerEnd),
                   ],
                   rows: [
-                    for (final d in deliveries) _row(context, ref, d, laiteriesById[d.laiterieId] ?? '-', strings),
+                    for (final d in deliveries) _row(context, ref, d, laiteriesById[d.laiterieId], strings),
                   ],
                 );
               },
@@ -98,18 +100,23 @@ class MilkDeliveriesScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     MilkDelivery delivery,
-    String laiterieNom,
+    Laiterie? laiterie,
     AppStrings strings,
   ) {
     return [
       Text(_dateFormat.format(delivery.date), overflow: TextOverflow.ellipsis),
-      Text(laiterieNom, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+      Text(laiterie?.nom ?? '-', style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
       Text(_qtyFormat.format(delivery.litres), overflow: TextOverflow.ellipsis),
-      Text(_amountFormat.format(delivery.prixUnitaire / 100), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(delivery.prixUnitaire), overflow: TextOverflow.ellipsis),
       Text(delivery.note ?? '', overflow: TextOverflow.ellipsis),
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          IconButton(
+            icon: const Icon(Icons.print_outlined, size: 20),
+            tooltip: strings.laitTooltipPrintDeliveryInvoice,
+            onPressed: laiterie == null ? null : () => _print(context, ref, delivery, laiterie, strings),
+          ),
           IconButton(
             icon: const Icon(Icons.edit_outlined, size: 20),
             tooltip: strings.edit,
@@ -123,6 +130,21 @@ class MilkDeliveriesScreen extends ConsumerWidget {
         ],
       ),
     ];
+  }
+
+  Future<void> _print(
+    BuildContext context,
+    WidgetRef ref,
+    MilkDelivery delivery,
+    Laiterie laiterie,
+    AppStrings strings,
+  ) async {
+    try {
+      final settings = ref.read(settingsMapProvider).valueOrNull ?? {};
+      await printMilkDeliveryDocument(delivery: delivery, laiterie: laiterie, coopSettings: settings);
+    } catch (_) {
+      if (context.mounted) showErrorSnackbar(context, strings.laitErrorPrinting);
+    }
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, MilkDelivery delivery, AppStrings strings) async {

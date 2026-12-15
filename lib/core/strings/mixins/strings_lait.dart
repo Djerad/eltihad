@@ -37,6 +37,7 @@ mixin LaitStringsMixin {
       isAr ? 'الفرق بين المجمّع والمُسلَّم ($monthLabel)' : 'Écart collecté/livré ($monthLabel)';
   String get laitDeleteDeliveryTitle => isAr ? 'حذف هذا التسليم؟' : 'Supprimer cette livraison ?';
   String get laitDeliveryDeleted => isAr ? 'تم حذف التسليم.' : 'Livraison supprimée.';
+  String get laitTooltipPrintDeliveryInvoice => isAr ? 'طباعة الفاتورة' : 'Imprimer la facture';
 
   // MilkDeliveryFormDialog
   String get laitDeliveryDialogNew => isAr ? 'تسليم جديد' : 'Nouvelle livraison';
@@ -44,10 +45,12 @@ mixin LaitStringsMixin {
   String get laitFieldLaiterieRequired => isAr ? 'المحلب مطلوب' : 'Laiterie requise';
   String get laitFieldPrixUnitaireDa => isAr ? 'السعر الوحدوي (دج)' : 'Prix unitaire (DA)';
   String get laitInvalidValue => isAr ? 'قيمة غير صالحة' : 'Valeur invalide';
+  String get laitAvailableMilk => isAr ? 'الحليب المتوفر' : 'Lait disponible';
 
   // MilkEntryScreen (fast keyboard entry)
   String get laitPriceBase => isAr ? 'القاعدي' : 'Base';
   String get laitPriceSubventionne => isAr ? 'المدعّم' : 'Subventionné';
+  String get laitTotalDuJour => isAr ? 'إجمالي اليوم' : 'Total du jour';
   String laitActiveEleveursCount(int count) {
     if (isAr) return '$count مربّي نشط';
     return '$count éleveur${count > 1 ? 's' : ''} actif${count > 1 ? 's' : ''}';
@@ -85,6 +88,12 @@ mixin LaitStringsMixin {
   String get laitErrorValidating => isAr ? 'خطأ أثناء التصديق.' : 'Erreur lors de la validation.';
   String get laitDeleteDraftTitle => isAr ? 'حذف هذه المسودة؟' : 'Supprimer ce brouillon ?';
   String get laitDraftDeleted => isAr ? 'تم حذف المسودة.' : 'Brouillon supprimé.';
+  String get laitDeleteStatementTitle =>
+      isAr ? 'حذف هذا الكشف؟' : 'Supprimer ce relevé ?';
+  String get laitDeleteStatementMessage => isAr
+      ? 'سيُلغى أي دفع وأي قيد في الحساب (المقاصة) المرتبط بهذا الكشف. هذا الإجراء نهائي.'
+      : "Tout paiement et toute compensation liés à ce relevé seront annulés. Cette action est définitive.";
+  String get laitStatementDeleted => isAr ? 'تم حذف الكشف.' : 'Relevé supprimé.';
   String get laitRecordPaymentTitle => isAr ? 'تسجيل الدفع؟' : 'Enregistrer le paiement ?';
   String laitRecordPaymentMessagePositive(String amount) =>
       isAr ? 'سيُسجَّل دفع بمبلغ $amount في الصندوق.' : 'Un paiement de $amount sera enregistré en caisse.';
@@ -94,6 +103,28 @@ mixin LaitStringsMixin {
   String get laitPaymentRecorded => isAr ? 'تم تسجيل الدفع.' : 'Paiement enregistré.';
   String get laitErrorRecordingPayment =>
       isAr ? 'خطأ أثناء تسجيل الدفع.' : "Erreur lors de l'enregistrement du paiement.";
+  String get laitFieldPaymentMode => isAr ? 'طريقة الدفع' : 'Mode de paiement';
+
+  // Payment mode — translate only the display text, the stored value
+  // ('Espèces', 'Chèque', 'Virement', 'Crédit') never changes. Same
+  // mapping as `achatsPaymentModeLabel`/`ventesPaymentModeLabel`,
+  // duplicated since each feature's strings live in their own mixin.
+  String laitPaymentModeLabel(String? mode) {
+    if (mode == null) return '-';
+    if (!isAr) return mode;
+    switch (mode) {
+      case 'Espèces':
+        return 'نقدا';
+      case 'Chèque':
+        return 'شيك';
+      case 'Virement':
+        return 'تحويل بنكي';
+      case 'Crédit':
+        return 'دين (أجل)';
+      default:
+        return mode;
+    }
+  }
   String get laitErrorPrinting => isAr ? 'خطأ أثناء الطباعة.' : "Erreur lors de l'impression.";
 
   // MilkStatementFormDialog

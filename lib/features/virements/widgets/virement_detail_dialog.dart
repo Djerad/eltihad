@@ -6,7 +6,7 @@ import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../bank_transfer_providers.dart';
 
-final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
 /// Read-only snapshot of one export's beneficiary lines — the RIB and
 /// amount exactly as they were at export time (CLAUDE.md section 7's
@@ -45,7 +45,7 @@ class VirementDetailDialog extends ConsumerWidget {
                       title: Text(line.beneficiaireNom),
                       subtitle: Text('RIB : ${line.rib}'),
                       trailing: Text(
-                        _amountFormat.format(line.montant / 100),
+                        _amountFormat.format(line.montant),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     );

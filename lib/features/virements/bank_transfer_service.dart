@@ -178,7 +178,7 @@ class BankTransferService {
     final lines = await (_db.select(_db.bankTransferExportLines)..where((l) => l.exportId.equals(exportId))).get();
 
     final transferLines = [
-      for (final l in lines) BankTransferLine(beneficiaryName: l.beneficiaireNom, rib: l.rib, amountCentimes: l.montant),
+      for (final l in lines) BankTransferLine(beneficiaryName: l.beneficiaireNom, rib: l.rib, montantDa: l.montant),
     ];
     final exporter = export.format == 'TXT' ? const TxtBankTransferExporter() : const CsvBankTransferExporter();
     return exporter.build(transferLines, const BankTransferExportConfig());
@@ -226,7 +226,13 @@ class BankTransferService {
 
       final laitService = LaitService(_db);
       for (final line in lines) {
-        await laitService.recordPayment(actingUser: actingUser, statementId: line.statementId);
+        // A bank transfer export never moves cash-register money — see
+        // LaitService.recordPayment's "Espèces only" convention.
+        await laitService.recordPayment(
+          actingUser: actingUser,
+          statementId: line.statementId,
+          paymentMode: 'Virement',
+        );
       }
 
       await (_db.update(_db.bankTransferExports)..where((e) => e.id.equals(export.id))).write(

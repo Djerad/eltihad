@@ -77,15 +77,24 @@ Future<void> seedEssentialData(AppDatabase db) async {
       .getSingleOrNull();
   if (hasLaitPrices == null) {
     await db.batch((batch) {
-      // 45,00 DA/L base, 65,00 DA/L subsidized (CLAUDE.md Phase 4).
+      // 45 DA/L base, 65 DA/L subsidized (CLAUDE.md Phase 4).
       batch.insert(
         db.settings,
-        SettingsCompanion.insert(key: SettingsKeys.prixLaitBase, value: const Value('4500')),
+        SettingsCompanion.insert(key: SettingsKeys.prixLaitBase, value: const Value('45')),
       );
       batch.insert(
         db.settings,
-        SettingsCompanion.insert(key: SettingsKeys.prixLaitSubventionne, value: const Value('6500')),
+        SettingsCompanion.insert(key: SettingsKeys.prixLaitSubventionne, value: const Value('65')),
       );
+    });
+  }
+
+  // Same on-its-own-check reasoning as the milk prices above.
+  if ((await db.select(db.produitUnites).get()).isEmpty) {
+    await db.batch((batch) {
+      batch.insertAll(db.produitUnites, [
+        for (final nom in const ['Qx', 'Sac 50kg', 'Kg']) ProduitUnitesCompanion.insert(nom: nom),
+      ]);
     });
   }
 }
@@ -183,8 +192,8 @@ Future<void> seedDemoData(AppDatabase db) async {
           code: 'PRD-001',
           designation: 'Son de blé',
           unite: 'Sac 50kg',
-          prixAchat: 280000,
-          prixVente: 320000,
+          prixAchat: 2800,
+          prixVente: 3200,
           tvaRate: 0.19,
           stockInitial: const Value(100),
           stockMin: const Value(10),
@@ -193,8 +202,8 @@ Future<void> seedDemoData(AppDatabase db) async {
           code: 'PRD-002',
           designation: 'Maïs concassé',
           unite: 'Qx',
-          prixAchat: 450000,
-          prixVente: 500000,
+          prixAchat: 4500,
+          prixVente: 5000,
           tvaRate: 0.19,
           stockInitial: const Value(50),
           stockMin: const Value(5),
@@ -203,8 +212,8 @@ Future<void> seedDemoData(AppDatabase db) async {
           code: 'PRD-003',
           designation: 'Orge',
           unite: 'Qx',
-          prixAchat: 400000,
-          prixVente: 450000,
+          prixAchat: 4000,
+          prixVente: 4500,
           tvaRate: 0.19,
           stockInitial: const Value(60),
           stockMin: const Value(5),
@@ -213,8 +222,8 @@ Future<void> seedDemoData(AppDatabase db) async {
           code: 'PRD-004',
           designation: 'Aliment concentré bovin',
           unite: 'Sac 50kg',
-          prixAchat: 350000,
-          prixVente: 400000,
+          prixAchat: 3500,
+          prixVente: 4000,
           tvaRate: 0.19,
           stockInitial: const Value(80),
           stockMin: const Value(10),
@@ -223,8 +232,8 @@ Future<void> seedDemoData(AppDatabase db) async {
           code: 'PRD-005',
           designation: 'Tourteau de soja',
           unite: 'Sac 50kg',
-          prixAchat: 500000,
-          prixVente: 560000,
+          prixAchat: 5000,
+          prixVente: 5600,
           tvaRate: 0.19,
           stockInitial: const Value(40),
           stockMin: const Value(5),
@@ -233,8 +242,8 @@ Future<void> seedDemoData(AppDatabase db) async {
           code: 'PRD-006',
           designation: 'Sel minéralisé',
           unite: 'Kg',
-          prixAchat: 8000,
-          prixVente: 12000,
+          prixAchat: 80,
+          prixVente: 120,
           tvaRate: 0.19,
           stockInitial: const Value(200),
           stockMin: const Value(20),

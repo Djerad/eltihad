@@ -8,19 +8,40 @@ mixin AchatsStringsMixin {
   String get achatsNoEntries => isAr ? 'لا يوجد سند دخول.' : "Aucun bon d'entrée.";
 
   // AchatsScreen — table columns
+  String get achatsColType => isAr ? 'النوع' : 'Type';
   String get achatsColNumero => isAr ? 'الرقم' : 'N°';
   String get achatsColDate => isAr ? 'التاريخ' : 'Date';
   String get achatsColFournisseur => isAr ? 'المورد' : 'Fournisseur';
   String get achatsColTotalTtc => isAr ? 'المجموع شامل الرسم' : 'Total TTC';
   String get achatsColStatut => isAr ? 'الحالة' : 'Statut';
 
-  // Status labels shown on screen (chips, cells)
+  // Status / document type labels shown on screen (chips, cells)
   String get achatsStatusDraft => isAr ? 'مسودة' : 'Brouillon';
   String get achatsStatusValidated => isAr ? 'مصادق عليها' : 'Validé';
+  String get achatsTypeBonEntree => isAr ? 'سند دخول' : "Bon d'entrée";
+  String get achatsTypeRetour => isAr ? 'مرتجع للمورد' : 'Retour fournisseur';
+  String achatsRetourCancelsBonEntree(String reference) =>
+      isAr ? 'يلغي سند الدخول $reference' : "Annule le bon d'entrée $reference";
 
   // Row actions
   String get achatsView => isAr ? 'عرض' : 'Voir';
   String get achatsValidateAction => isAr ? 'تصديق' : 'Valider';
+  String get achatsPrintAction => isAr ? 'طباعة' : 'Imprimer';
+  String get achatsErrorPrinting => isAr ? 'خطأ أثناء الطباعة.' : "Erreur lors de l'impression.";
+  String get achatsCreateRetourTooltip => isAr ? 'إنشاء مرتجع (إلغاء)' : 'Créer un retour (annuler)';
+  String get achatsAlreadyCancelledByRetour =>
+      isAr ? 'تم إلغاؤه بمرتجع مسبقًا' : 'Déjà annulé par un retour';
+
+  // Create Retour confirm dialog
+  String get achatsCreateRetourTitle =>
+      isAr ? "إلغاء سند الدخول هذا بمرتجع؟" : "Annuler ce bon d'entrée par un retour ?";
+  String get achatsCreateRetourMessage => isAr
+      ? 'سيتم سحب المخزون وإلغاء دين أو دفعة المورد. هذا الإجراء نهائي.'
+      : 'Le stock sera repris et la dette ou le paiement du fournisseur sera annulé. Cette action est définitive.';
+  String get achatsCreateRetourConfirmLabel => isAr ? 'إنشاء مرتجع' : 'Créer un retour';
+  String get achatsRetourCreated => isAr ? 'تم إنشاء المرتجع.' : 'Retour créé.';
+  String get achatsErrorCreatingRetour =>
+      isAr ? 'خطأ أثناء إنشاء المرتجع.' : "Erreur lors de la création du retour.";
 
   // Validate confirm dialog
   String get achatsValidateTitle => isAr ? 'تصديق سند الدخول هذا؟' : "Valider ce bon d'entrée ?";
@@ -40,6 +61,28 @@ mixin AchatsStringsMixin {
   String get achatsLinesTitle => isAr ? 'البنود' : 'Lignes';
   String get achatsAddLine => isAr ? 'إضافة بند' : 'Ajouter une ligne';
   String get achatsClose => isAr ? 'إغلاق' : 'Fermer';
+  String get achatsFieldPaymentMode => isAr ? 'طريقة الدفع' : 'Mode de paiement';
+
+  // Payment mode — translate only the display text, the stored value
+  // ('Espèces', 'Chèque', 'Virement', 'Crédit') never changes. Same
+  // mapping as `ventesPaymentModeLabel`; duplicated rather than shared
+  // since each feature's strings live in their own mixin file.
+  String achatsPaymentModeLabel(String? mode) {
+    if (mode == null) return '-';
+    if (!isAr) return mode;
+    switch (mode) {
+      case 'Espèces':
+        return 'نقدا';
+      case 'Chèque':
+        return 'شيك';
+      case 'Virement':
+        return 'تحويل بنكي';
+      case 'Crédit':
+        return 'دين (أجل)';
+      default:
+        return mode;
+    }
+  }
 
   // AchatFormDialog — validation / snackbars
   String get achatsLineQuantityPositive =>

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/calculations/rib.dart';
+import '../../core/utils/next_code.dart';
 import '../../database/app_database.dart';
 
 /// CRUD for breeders. Create/edit/delete are restricted to ADMIN/GERANT
@@ -12,6 +13,14 @@ import '../../database/app_database.dart';
 /// frontend and backend" and "prevent invalid RIB values" — it stays
 /// optional (null) since existing breeders aren't required to have one,
 /// but whenever a value IS provided, it must be exactly 20 digits.
+///
+/// Every new breeder also gets a linked `Client` row (`is_eleveur_id`),
+/// created atomically alongside it: a breeder who later takes feed on
+/// credit needs that Client record for the ledger/compensation (CLAUDE.md
+/// rule 6) to apply, and requiring someone to remember to create it by
+/// hand later was error-prone. The mirrored fields are a one-time copy at
+/// creation, not kept in sync afterwards — editing the breeder does not
+/// touch the linked client.
 class EleveursService {
   EleveursService(this._db);
 
@@ -37,21 +46,44 @@ class EleveursService {
   }) async {
     _requireManager(actingUser);
     final cleanRib = _validatedRibOrThrow(rib);
+    final cleanNom = nom.trim();
+    final cleanPrenom = _blankToNull(prenom);
+    final cleanCarteFellah = _blankToNull(carteFellah);
+    final cleanNif = _blankToNull(nif);
+    final cleanArticle = _blankToNull(article);
+    final cleanTelephone = _blankToNull(telephone);
+    final cleanAdresse = _blankToNull(adresse);
     try {
-      await _db.into(_db.eleveurs).insert(
-            EleveursCompanion.insert(
-              code: code.trim(),
-              nom: nom.trim(),
-              prenom: Value(_blankToNull(prenom)),
-              carteFellah: Value(_blankToNull(carteFellah)),
-              nif: Value(_blankToNull(nif)),
-              article: Value(_blankToNull(article)),
-              telephone: Value(_blankToNull(telephone)),
-              adresse: Value(_blankToNull(adresse)),
-              rib: Value(cleanRib),
-              compteType: Value(cleanRib == null ? null : _blankToNull(compteType)),
-            ),
-          );
+      await _db.transaction(() async {
+        final eleveurId = await _db.into(_db.eleveurs).insert(
+              EleveursCompanion.insert(
+                code: code.trim(),
+                nom: cleanNom,
+                prenom: Value(cleanPrenom),
+                carteFellah: Value(cleanCarteFellah),
+                nif: Value(cleanNif),
+                article: Value(cleanArticle),
+                telephone: Value(cleanTelephone),
+                adresse: Value(cleanAdresse),
+                rib: Value(cleanRib),
+                compteType: Value(cleanRib == null ? null : _blankToNull(compteType)),
+              ),
+            );
+
+        final existingClientCodes = (await _db.select(_db.clients).get()).map((c) => c.code);
+        await _db.into(_db.clients).insert(
+              ClientsCompanion.insert(
+                code: nextSequentialCode(existingClientCodes, 'CLI-'),
+                nom: cleanPrenom == null ? cleanNom : '$cleanNom $cleanPrenom',
+                adresse: Value(cleanAdresse),
+                carteFellah: Value(cleanCarteFellah),
+                nif: Value(cleanNif),
+                article: Value(cleanArticle),
+                telephone: Value(cleanTelephone),
+                isEleveurId: Value(eleveurId),
+              ),
+            );
+      });
     } catch (e) {
       throw StateError(_friendlyError(e, duplicateMessage: 'Ce code existe déjà.'));
     }

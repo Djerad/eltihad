@@ -8,6 +8,7 @@ import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/responsive_table.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_providers.dart';
 import '../../auth/auth_providers.dart';
@@ -20,7 +21,7 @@ class VentesScreen extends ConsumerWidget {
   const VentesScreen({super.key});
 
   static final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,32 +48,20 @@ class VentesScreen extends ConsumerWidget {
             child: ventesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(child: Text(strings.errorLabel(error))),
-              data: (ventes) {
-                if (ventes.isEmpty) {
-                  return Center(child: Text(strings.ventesNoSales));
-                }
-                return SingleChildScrollView(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width),
-                      child: DataTable(
-                        columns: [
-                          DataColumn(label: Text(strings.ventesColType)),
-                          DataColumn(label: Text(strings.ventesColNumero)),
-                          DataColumn(label: Text(strings.ventesColDate)),
-                          DataColumn(label: Text(strings.ventesColClient)),
-                          DataColumn(label: Text(strings.ventesColPaiement)),
-                          DataColumn(label: Text(strings.ventesColTotalTtc), numeric: true),
-                          DataColumn(label: Text(strings.ventesColStatut)),
-                          const DataColumn(label: Text('')),
-                        ],
-                        rows: [for (final v in ventes) _row(context, ref, strings, v, ventes, canManage)],
-                      ),
-                    ),
-                  ),
-                );
-              },
+              data: (ventes) => ResponsiveTable(
+                emptyLabel: strings.ventesNoSales,
+                columns: [
+                  ResponsiveColumn(strings.ventesColType, flex: 1),
+                  ResponsiveColumn(strings.ventesColNumero, flex: 1),
+                  ResponsiveColumn(strings.ventesColDate, flex: 1, hideOnCompact: true),
+                  ResponsiveColumn(strings.ventesColClient, flex: 2),
+                  ResponsiveColumn(strings.ventesColPaiement, flex: 1, hideOnCompact: true),
+                  ResponsiveColumn(strings.ventesColTotalTtc, flex: 1, alignment: AlignmentDirectional.centerEnd),
+                  ResponsiveColumn(strings.ventesColStatut, flex: 1),
+                  ResponsiveColumn(strings.actions, flex: 2, alignment: AlignmentDirectional.centerEnd),
+                ],
+                rows: [for (final v in ventes) _row(context, ref, strings, v, ventes, canManage)],
+              ),
             ),
           ),
         ),
@@ -80,7 +69,7 @@ class VentesScreen extends ConsumerWidget {
     );
   }
 
-  DataRow _row(
+  List<Widget> _row(
     BuildContext context,
     WidgetRef ref,
     AppStrings strings,
@@ -98,49 +87,51 @@ class VentesScreen extends ConsumerWidget {
       if (original != null) cancelledReference = '${original.document.numero}/${original.document.annee}';
     }
 
-    return DataRow(
-      cells: [
-        DataCell(Text(_typeLabel(strings, doc.type))),
-        DataCell(Text(doc.numero == null ? strings.ventesStatusDraft : '${doc.numero}/${doc.annee}')),
-        DataCell(Text(_dateFormat.format(doc.date))),
-        DataCell(Text(vente.clientNom)),
-        DataCell(Text(strings.ventesPaymentModeLabel(doc.paymentMode))),
-        DataCell(Text(_amountFormat.format(doc.totalTtc / 100))),
-        DataCell(_StatusCell(document: doc, cancelledReference: cancelledReference)),
-        DataCell(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.visibility_outlined, size: 20),
-                tooltip: isDraft ? strings.edit : strings.ventesView,
-                onPressed: () => _openForm(context, ref, doc),
-              ),
-              if (isDraft) ...[
-                IconButton(
-                  icon: Icon(Icons.check_circle_outline, size: 20, color: AppTheme.primaryGreen),
-                  tooltip: strings.ventesValidateAction,
-                  onPressed: () => _validate(context, ref, strings, doc),
-                ),
-                IconButton(
-                  icon: Icon(Icons.delete_outline, size: 20, color: Theme.of(context).colorScheme.error),
-                  tooltip: strings.delete,
-                  onPressed: () => _delete(context, ref, strings, doc),
-                ),
-              ],
-              if (!isDraft)
-                IconButton(
-                  icon: const Icon(Icons.print_outlined, size: 20),
-                  tooltip: strings.ventesPrintAction,
-                  onPressed: () => _print(context, ref, strings, doc, all),
-                ),
-              if (isFacture && !isDraft && canManage)
-                _AvoirButton(factureId: doc.id, onPressed: () => _createAvoir(context, ref, strings, doc)),
-            ],
+    return [
+      Text(_typeLabel(strings, doc.type), overflow: TextOverflow.ellipsis),
+      Text(doc.numero == null ? strings.ventesStatusDraft : '${doc.numero}/${doc.annee}'),
+      Text(_dateFormat.format(doc.date)),
+      Text(vente.clientNom, overflow: TextOverflow.ellipsis),
+      Text(strings.ventesPaymentModeLabel(doc.paymentMode), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(doc.totalTtc)),
+      _StatusCell(document: doc, cancelledReference: cancelledReference),
+      Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.visibility_outlined, size: 20),
+            tooltip: isDraft ? strings.edit : strings.ventesView,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _openForm(context, ref, doc),
           ),
-        ),
-      ],
-    );
+          if (isDraft) ...[
+            IconButton(
+              icon: Icon(Icons.check_circle_outline, size: 20, color: AppTheme.primaryGreen),
+              tooltip: strings.ventesValidateAction,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _validate(context, ref, strings, doc),
+            ),
+            IconButton(
+              icon: Icon(Icons.delete_outline, size: 20, color: Theme.of(context).colorScheme.error),
+              tooltip: strings.delete,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _delete(context, ref, strings, doc),
+            ),
+          ],
+          if (!isDraft)
+            IconButton(
+              icon: const Icon(Icons.print_outlined, size: 20),
+              tooltip: strings.ventesPrintAction,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _print(context, ref, strings, doc, all),
+            ),
+          if (isFacture && !isDraft && canManage)
+            _AvoirButton(factureId: doc.id, onPressed: () => _createAvoir(context, ref, strings, doc)),
+        ],
+      ),
+    ];
   }
 
   String _typeLabel(AppStrings strings, String type) {

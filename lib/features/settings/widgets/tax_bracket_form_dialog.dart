@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../settings_providers.dart';
 
-/// Create/edit a tax bracket. Amounts are entered in DA and converted to
-/// centimes (CLAUDE.md rule 7: money is always stored as integer
-/// centimes); the rate is entered as a percentage (e.g. 19 -> 0.19).
+/// Create/edit a tax bracket. Amounts are whole dinars (CLAUDE.md rule 7);
+/// the rate is entered as a percentage (e.g. 19 -> 0.19).
 class TaxBracketFormDialog extends ConsumerStatefulWidget {
   const TaxBracketFormDialog({super.key, this.bracket});
 
@@ -35,9 +35,8 @@ class _TaxBracketFormDialogState extends ConsumerState<TaxBracketFormDialog> {
     super.initState();
     final b = widget.bracket;
     _type = b?.type ?? 'TIMBRE';
-    _minController = TextEditingController(text: b == null ? '0' : (b.minAmount / 100).toString());
-    _maxController =
-        TextEditingController(text: b?.maxAmount == null ? '' : (b!.maxAmount! / 100).toString());
+    _minController = TextEditingController(text: b == null ? '0' : b.minAmount.toString());
+    _maxController = TextEditingController(text: b?.maxAmount == null ? '' : b!.maxAmount!.toString());
     _rateController = TextEditingController(text: b == null ? '' : (b.rate * 100).toString());
   }
 
@@ -53,9 +52,9 @@ class _TaxBracketFormDialogState extends ConsumerState<TaxBracketFormDialog> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
-    final minAmount = ((double.parse(_minController.text.replaceAll(',', '.'))) * 100).round();
+    final minAmount = double.parse(_minController.text.replaceAll(',', '.')).round();
     final maxText = _maxController.text.trim();
-    final maxAmount = maxText.isEmpty ? null : (double.parse(maxText.replaceAll(',', '.')) * 100).round();
+    final maxAmount = maxText.isEmpty ? null : double.parse(maxText.replaceAll(',', '.')).round();
     final rate = double.parse(_rateController.text.replaceAll(',', '.')) / 100;
 
     try {
@@ -89,14 +88,12 @@ class _TaxBracketFormDialogState extends ConsumerState<TaxBracketFormDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: _type,
+              SearchableDropdownField<String>(
+                items: const ['TVA', 'TIMBRE'],
+                itemLabel: (v) => v == 'TVA' ? strings.settingsTypeTva : strings.settingsTypeTimbre,
+                value: _type,
                 decoration: InputDecoration(labelText: strings.settingsColType),
-                items: [
-                  DropdownMenuItem(value: 'TVA', child: Text(strings.settingsTypeTva)),
-                  DropdownMenuItem(value: 'TIMBRE', child: Text(strings.settingsTypeTimbre)),
-                ],
-                onChanged: (value) => setState(() => _type = value!),
+                onChanged: (value) => setState(() => _type = value ?? _type),
               ),
               const SizedBox(height: AppTheme.spaceMd),
               TextFormField(

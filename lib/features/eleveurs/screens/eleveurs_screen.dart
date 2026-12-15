@@ -10,6 +10,7 @@ import '../../../core/widgets/responsive_table.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
+import '../../clients/clients_providers.dart';
 import '../eleveurs_providers.dart';
 import '../widgets/eleveur_form_dialog.dart';
 
@@ -35,6 +36,11 @@ class _EleveursScreenState extends ConsumerState<EleveursScreen> {
     final eleveursAsync = ref.watch(eleveursListProvider);
     final canEdit = ref.watch(currentUserProvider)?.role != 'CAISSIER';
     final strings = ref.watch(appStringsProvider);
+    final linkedClients = ref.watch(clientsListProvider).valueOrNull ?? const <Client>[];
+    final linkedClientByEleveurId = <int, Client>{
+      for (final c in linkedClients)
+        if (c.isEleveurId != null) c.isEleveurId!: c,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +89,9 @@ class _EleveursScreenState extends ConsumerState<EleveursScreen> {
                     ResponsiveColumn(strings.eleveursColStatut, flex: 1),
                     ResponsiveColumn(strings.actions, flex: 1, alignment: AlignmentDirectional.centerEnd),
                   ],
-                  rows: [for (final e in filtered) _row(context, strings, e, canEdit)],
+                  rows: [
+                    for (final e in filtered) _row(context, strings, e, canEdit, linkedClientByEleveurId[e.id]),
+                  ],
                 );
               },
             ),
@@ -93,13 +101,33 @@ class _EleveursScreenState extends ConsumerState<EleveursScreen> {
     );
   }
 
-  List<Widget> _row(BuildContext context, AppStrings strings, Eleveur eleveur, bool canEdit) {
+  List<Widget> _row(
+    BuildContext context,
+    AppStrings strings,
+    Eleveur eleveur,
+    bool canEdit,
+    Client? linkedClient,
+  ) {
     return [
       Text(eleveur.code, overflow: TextOverflow.ellipsis),
-      Text(
-        eleveur.nom,
-        style: const TextStyle(fontWeight: FontWeight.w700),
-        overflow: TextOverflow.ellipsis,
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              eleveur.nom,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (linkedClient != null) ...[
+            const SizedBox(width: 4),
+            Tooltip(
+              message: strings.eleveursLinkedClientTooltip(linkedClient.nom),
+              child: Icon(Icons.link, size: 16, color: AppTheme.primaryGreen),
+            ),
+          ],
+        ],
       ),
       Text(eleveur.prenom ?? '', overflow: TextOverflow.ellipsis),
       Text(eleveur.telephone ?? '', overflow: TextOverflow.ellipsis),

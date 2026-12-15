@@ -38,7 +38,7 @@ void main() {
         clientId: clientId,
         date: DateTime(2026, 5, 10),
         paymentMode: 'Espèces',
-        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 10, prixUnitaire: 320000, tvaRate: 0)],
+        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 10, prixUnitaire: 3200, tvaRate: 0)],
       );
       await ventes.validate(actingUser: caissier, documentId: validatedId);
 
@@ -48,7 +48,7 @@ void main() {
         clientId: clientId,
         date: DateTime(2026, 5, 11),
         paymentMode: 'Espèces',
-        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 1, prixUnitaire: 320000, tvaRate: 0)],
+        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 1, prixUnitaire: 3200, tvaRate: 0)],
       );
 
       final result = await rapports.report(ReportType.ventes, start: DateTime(2026, 5, 1), end: DateTime(2026, 5, 31));
@@ -69,7 +69,7 @@ void main() {
         clientId: clientId,
         date: DateTime(2026, 5, 10),
         paymentMode: 'Crédit',
-        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 10, prixUnitaire: 320000, tvaRate: 0)],
+        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 10, prixUnitaire: 3200, tvaRate: 0)],
       );
       await ventes.validate(actingUser: gerant, documentId: factureId);
       await ventes.createAvoir(actingUser: gerant, factureId: factureId);
@@ -77,9 +77,9 @@ void main() {
       // Wide window: the avoir is stamped with today's real date.
       final result = await rapports.report(ReportType.ventes, start: DateTime(2020, 1, 1), end: DateTime(2030, 12, 31));
       expect(result.rows, hasLength(2));
-      // Facture (+3 200 000) and Avoir (-3 200 000) net to zero.
+      // Facture (+32 000) and Avoir (-32 000) net to zero.
       expect(result.totalsRow![4], 'TOTAL');
-      expect(result.totalsRow![5], contains('0,00'));
+      expect(result.totalsRow![5], startsWith('0'));
     });
   });
 
@@ -94,7 +94,8 @@ void main() {
         actingUser: gerant,
         fournisseurId: fournisseurId,
         date: DateTime(2026, 5, 5),
-        lines: [AchatLineInput(produitId: produitId, designation: 'Son', quantite: 50, prixUnitaire: 280000, tvaRate: 0)],
+        paymentMode: 'Crédit',
+        lines: [AchatLineInput(produitId: produitId, designation: 'Son', quantite: 50, prixUnitaire: 2800, tvaRate: 0)],
       );
       await achats.validate(actingUser: gerant, documentId: docId);
 
@@ -111,7 +112,7 @@ void main() {
       final lait = LaitService(db);
 
       await lait.saveDailyEntries(date: DateTime(2026, 5, 5), entries: [
-        MilkEntryInput(eleveurId: eleveurId, litresMatin: 50, prixUnitaire: 4500),
+        MilkEntryInput(eleveurId: eleveurId, litresMatin: 50, prixUnitaire: 45),
       ]);
       final statementId = await lait.generateStatement(
         eleveurId: eleveurId,
@@ -149,12 +150,12 @@ void main() {
       final categoryId = await db.into(db.expenseCategories).insert(ExpenseCategoriesCompanion.insert(nom: 'Carburant'));
       final depenses = DepensesService(db);
 
-      await depenses.create(actingUser: caissier, categoryId: categoryId, date: DateTime(2026, 5, 2), montant: 30000, paymentMode: 'Espèces');
-      await depenses.create(actingUser: caissier, categoryId: categoryId, date: DateTime(2026, 5, 20), montant: 20000, paymentMode: 'Chèque');
+      await depenses.create(actingUser: caissier, categoryId: categoryId, date: DateTime(2026, 5, 2), montant: 300, paymentMode: 'Espèces');
+      await depenses.create(actingUser: caissier, categoryId: categoryId, date: DateTime(2026, 5, 20), montant: 200, paymentMode: 'Chèque');
 
       final result = await rapports.report(ReportType.depenses, start: DateTime(2026, 5, 1), end: DateTime(2026, 5, 31));
       expect(result.rows, hasLength(2));
-      expect(result.totalsRow![2], contains('500,00'));
+      expect(result.totalsRow![2], startsWith('500'));
     });
   });
 
@@ -164,13 +165,13 @@ void main() {
       final evenId = await _seedClient(db, nom: 'À jour');
 
       await db.into(db.tiersMovements).insert(
-            TiersMovementsCompanion.insert(tiersType: 'CLIENT', tiersId: debtorId, date: DateTime(2026, 5, 1), debit: const Value(80000)),
+            TiersMovementsCompanion.insert(tiersType: 'CLIENT', tiersId: debtorId, date: DateTime(2026, 5, 1), debit: const Value(800)),
           );
       await db.into(db.tiersMovements).insert(
-            TiersMovementsCompanion.insert(tiersType: 'CLIENT', tiersId: evenId, date: DateTime(2026, 5, 1), debit: const Value(50000)),
+            TiersMovementsCompanion.insert(tiersType: 'CLIENT', tiersId: evenId, date: DateTime(2026, 5, 1), debit: const Value(500)),
           );
       await db.into(db.tiersMovements).insert(
-            TiersMovementsCompanion.insert(tiersType: 'CLIENT', tiersId: evenId, date: DateTime(2026, 5, 2), credit: const Value(50000)),
+            TiersMovementsCompanion.insert(tiersType: 'CLIENT', tiersId: evenId, date: DateTime(2026, 5, 2), credit: const Value(500)),
           );
 
       final result = await rapports.report(ReportType.creances, start: DateTime(2026, 5, 1), end: DateTime(2026, 5, 31));
@@ -195,7 +196,7 @@ void main() {
         clientId: clientId,
         date: DateTime(2026, 5, 1),
         paymentMode: 'Espèces',
-        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 1, prixUnitaire: 320000, tvaRate: 0)],
+        lines: [VenteLineInput(produitId: produitId, designation: 'Son', quantite: 1, prixUnitaire: 3200, tvaRate: 0)],
       );
       await VentesService(db).validate(actingUser: caissier, documentId: venteId);
 
@@ -203,12 +204,13 @@ void main() {
         actingUser: gerant,
         fournisseurId: fournisseurId,
         date: DateTime(2026, 5, 2),
-        lines: [AchatLineInput(produitId: produitId, designation: 'Son', quantite: 1, prixUnitaire: 280000, tvaRate: 0)],
+        paymentMode: 'Crédit',
+        lines: [AchatLineInput(produitId: produitId, designation: 'Son', quantite: 1, prixUnitaire: 2800, tvaRate: 0)],
       );
       await AchatsService(db).validate(actingUser: gerant, documentId: achatId);
 
       await LaitService(db).saveDailyEntries(date: DateTime(2026, 5, 3), entries: [
-        MilkEntryInput(eleveurId: eleveurId, litresMatin: 20, prixUnitaire: 4500),
+        MilkEntryInput(eleveurId: eleveurId, litresMatin: 20, prixUnitaire: 45),
       ]);
       final statementId = await LaitService(db).generateStatement(
         eleveurId: eleveurId,
@@ -221,7 +223,7 @@ void main() {
         actingUser: caissier,
         categoryId: categoryId,
         date: DateTime(2026, 5, 4),
-        montant: 60000,
+        montant: 600,
         paymentMode: 'Virement',
         libelle: 'Loyer mai',
       );
@@ -254,8 +256,8 @@ Future<int> _seedProduit(AppDatabase db) {
           code: 'PRD-${DateTime.now().microsecondsSinceEpoch}',
           designation: 'Son de blé',
           unite: 'Sac 50kg',
-          prixAchat: 280000,
-          prixVente: 320000,
+          prixAchat: 2800,
+          prixVente: 3200,
           tvaRate: 0.19,
           // Generous default so these tests (which validate real sales)
           // aren't tripped up by the insufficient-stock guard.

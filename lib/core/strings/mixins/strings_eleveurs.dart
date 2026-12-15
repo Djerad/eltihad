@@ -11,6 +11,8 @@ mixin EleveursStringsMixin {
   String get eleveursStatusInactive => isAr ? 'غير نشط' : 'Inactif';
   String eleveursDeleteTitle(String nom) => isAr ? 'حذف "$nom"؟' : 'Supprimer "$nom" ?';
   String get eleveursDeleted => isAr ? 'تم حذف المربّي.' : 'Éleveur supprimé.';
+  String eleveursLinkedClientTooltip(String clientNom) =>
+      isAr ? 'مرتبط بالعميل : $clientNom' : 'Lié au client : $clientNom';
 
   // EleveurFormDialog
   String get eleveursEditTitle => isAr ? 'تعديل المربّي' : "Modifier l'éleveur";

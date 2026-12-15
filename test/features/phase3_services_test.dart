@@ -34,18 +34,19 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
 
       final doc = await (db.select(db.documents)..where((d) => d.id.equals(documentId))).getSingle();
       expect(doc.numero, isNull);
       expect(doc.statut, 'DRAFT');
-      expect(doc.totalHt, 3200000);
-      expect(doc.totalTva, 608000);
-      // 1% timbre on (HT+TVA) = 3 808 000 -> 38 080, since paid in Espèces.
-      expect(doc.timbre, 38080);
-      expect(doc.totalTtc, 3846080);
+      expect(doc.totalHt, 32000);
+      expect(doc.totalTva, 6080);
+      // 1% timbre on (HT+TVA) = 38 080 -> rounds 380,8 to 381, since paid
+      // in Espèces.
+      expect(doc.timbre, 381);
+      expect(doc.totalTtc, 38461);
 
       final states = await StockService(db).watchStockState().first;
       expect(states.firstWhere((s) => s.produit.id == produitId).current, 100);
@@ -63,7 +64,7 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       final doc = await (db.select(db.documents)..where((d) => d.id.equals(documentId))).getSingle();
@@ -86,7 +87,7 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Chèque',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       final blId = await service.createDraft(
@@ -96,7 +97,7 @@ void main() {
         date: DateTime(2026, 3, 2),
         paymentMode: 'Chèque',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 5, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 5, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
 
@@ -127,14 +128,14 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: caissier, documentId: documentId);
 
       final movements = await (db.select(db.tiersMovements)..where((t) => t.tiersId.equals(clientId))).get();
       expect(movements, hasLength(1));
-      expect(movements.single.debit, 3808000);
+      expect(movements.single.debit, 38080);
       expect(await (db.select(db.cashMovements)).get(), isEmpty);
     });
 
@@ -151,7 +152,7 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: caissier, documentId: documentId);
@@ -175,7 +176,7 @@ void main() {
         date: DateTime.now(),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: caissier, documentId: documentId);
@@ -196,7 +197,7 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
 
@@ -227,8 +228,8 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 6, prixUnitaire: 320000, tvaRate: 0.19),
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 6, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 6, prixUnitaire: 3200, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 6, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
 
@@ -252,7 +253,7 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
 
@@ -276,7 +277,7 @@ void main() {
         date: DateTime.now(),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: caissier, documentId: factureId);
@@ -300,7 +301,7 @@ void main() {
         date: DateTime(2026, 3, 1),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: gerant, documentId: factureId);
@@ -341,7 +342,7 @@ void main() {
         date: DateTime.now(),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: gerant, documentId: blId);
@@ -354,7 +355,7 @@ void main() {
         date: DateTime.now(),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       expect(
@@ -378,7 +379,7 @@ void main() {
         date: DateTime.now(),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await service.validate(actingUser: caissier, documentId: documentId);
@@ -419,8 +420,8 @@ Future<int> _seedProduit(AppDatabase db, {required double stockInitial, required
           code: 'PRD-${DateTime.now().microsecondsSinceEpoch}',
           designation: 'Son de blé',
           unite: 'Sac 50kg',
-          prixAchat: 280000,
-          prixVente: 320000,
+          prixAchat: 2800,
+          prixVente: 3200,
           tvaRate: 0.19,
           stockInitial: Value(stockInitial),
           stockMin: Value(stockMin),

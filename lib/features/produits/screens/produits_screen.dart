@@ -25,7 +25,7 @@ class _ProduitsScreenState extends ConsumerState<ProduitsScreen> {
   final _searchController = TextEditingController();
   String _query = '';
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   void dispose() {
@@ -118,8 +118,8 @@ class _ProduitsScreenState extends ConsumerState<ProduitsScreen> {
         overflow: TextOverflow.ellipsis,
       ),
       Text(strings.produitsUniteLabel(produit.unite), overflow: TextOverflow.ellipsis),
-      Text(_amountFormat.format(produit.prixAchat / 100), overflow: TextOverflow.ellipsis),
-      Text(_amountFormat.format(produit.prixVente / 100), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(produit.prixAchat), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(produit.prixVente), overflow: TextOverflow.ellipsis),
       Text('${(produit.tvaRate * 100).toStringAsFixed(0)} %'),
       Text(
         produit.active ? strings.produitsStatusActive : strings.produitsStatusInactive,

@@ -6,12 +6,14 @@ import '../../../core/providers/locale_providers.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../../clients/clients_providers.dart';
 import '../../produits/produits_providers.dart';
 import '../ventes_providers.dart';
 import '../ventes_service.dart';
+import 'client_search_field.dart';
 import 'vente_line_draft.dart';
 import 'vente_line_editor.dart';
 
@@ -163,28 +165,26 @@ class _VenteFormDialogState extends ConsumerState<VenteFormDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _type,
+                      child: SearchableDropdownField<String>(
+                        items: const ['FACTURE', 'BL'],
+                        itemLabel: (v) => v == 'FACTURE' ? strings.ventesTypeFacture : strings.ventesTypeBl,
+                        value: _type,
+                        enabled: !_isEditing && _editable,
                         decoration: InputDecoration(labelText: strings.ventesFieldDocType),
-                        items: [
-                          DropdownMenuItem(value: 'FACTURE', child: Text(strings.ventesTypeFacture)),
-                          DropdownMenuItem(value: 'BL', child: Text(strings.ventesTypeBl)),
-                        ],
-                        onChanged: (_isEditing || !_editable)
-                            ? null
-                            : (value) => setState(() => _type = value!),
+                        onChanged: (value) => setState(() => _type = value ?? _type),
                       ),
                     ),
                     const SizedBox(width: AppTheme.spaceMd),
                     Expanded(
                       flex: 2,
                       child: clientsAsync.when(
-                        data: (clients) => DropdownButtonFormField<int>(
-                          initialValue: _clientId,
-                          decoration: InputDecoration(labelText: strings.ventesColClient),
-                          items: [for (final c in clients) DropdownMenuItem(value: c.id, child: Text(c.nom))],
-                          onChanged: _editable ? (value) => setState(() => _clientId = value) : null,
-                          validator: (v) => v == null ? strings.ventesClientRequired : null,
+                        data: (clients) => ClientSearchField(
+                          clients: clients,
+                          selectedClientId: _clientId,
+                          enabled: _editable,
+                          labelText: strings.ventesColClient,
+                          requiredMessage: strings.ventesClientRequired,
+                          onChanged: (value) => setState(() => _clientId = value),
                         ),
                         loading: () => const LinearProgressIndicator(),
                         error: (error, _) => Text(strings.errorLabel(error)),
@@ -206,14 +206,13 @@ class _VenteFormDialogState extends ConsumerState<VenteFormDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _paymentMode,
+                      child: SearchableDropdownField<String>(
+                        items: paymentModes,
+                        itemLabel: strings.ventesPaymentModeLabel,
+                        value: _paymentMode,
+                        enabled: _editable,
                         decoration: InputDecoration(labelText: strings.ventesFieldPaymentMode),
-                        items: [
-                          for (final m in paymentModes)
-                            DropdownMenuItem(value: m, child: Text(strings.ventesPaymentModeLabel(m))),
-                        ],
-                        onChanged: _editable ? (value) => setState(() => _paymentMode = value!) : null,
+                        onChanged: (value) => setState(() => _paymentMode = value ?? _paymentMode),
                       ),
                     ),
                     const SizedBox(width: AppTheme.spaceMd),
@@ -296,7 +295,7 @@ class _TotalsPreview extends StatelessWidget {
   final List<VenteLineDraft> lines;
   final String paymentMode;
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +325,7 @@ class _TotalsPreview extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, int centimes, {bool bold = false}) {
+  Widget _line(String label, int montant, {bool bold = false}) {
     final style = TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal, fontSize: bold ? 16 : 14);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -335,7 +334,7 @@ class _TotalsPreview extends StatelessWidget {
         children: [
           SizedBox(width: 180, child: Text(label, style: style, textAlign: TextAlign.end)),
           const SizedBox(width: AppTheme.spaceMd),
-          SizedBox(width: 160, child: Text(_amountFormat.format(centimes / 100), style: style, textAlign: TextAlign.end)),
+          SizedBox(width: 160, child: Text(_amountFormat.format(montant), style: style, textAlign: TextAlign.end)),
         ],
       ),
     );

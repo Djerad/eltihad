@@ -18,18 +18,18 @@ void main() {
 
   group('computeMilkStatementNet', () {
     test('subtracts the outstanding feed debt from milk value plus bonuses', () {
-      final net = computeMilkStatementNet(montantLait: 500000, primes: 20000, outstandingDebit: 150000);
-      expect(net, 370000);
+      final net = computeMilkStatementNet(montantLait: 5000, primes: 200, outstandingDebit: 1500);
+      expect(net, 3700);
     });
 
     test('a negative outstanding debit (prior unpaid credit) increases the net due', () {
-      final net = computeMilkStatementNet(montantLait: 500000, primes: 0, outstandingDebit: -10000);
-      expect(net, 510000);
+      final net = computeMilkStatementNet(montantLait: 5000, primes: 0, outstandingDebit: -100);
+      expect(net, 5100);
     });
 
     test('can go negative when feed debt exceeds milk value', () {
-      final net = computeMilkStatementNet(montantLait: 100000, primes: 0, outstandingDebit: 150000);
-      expect(net, -50000);
+      final net = computeMilkStatementNet(montantLait: 1000, primes: 0, outstandingDebit: 1500);
+      expect(net, -500);
     });
   });
 }

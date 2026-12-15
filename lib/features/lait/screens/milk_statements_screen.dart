@@ -14,6 +14,7 @@ import '../../auth/auth_providers.dart';
 import '../../settings/settings_providers.dart';
 import '../lait_providers.dart';
 import '../lait_service.dart';
+import '../widgets/milk_payment_mode_dialog.dart';
 import '../widgets/milk_statement_form_dialog.dart';
 
 /// Breeder statements: generate (DRAFT), validate (posts the milk credit
@@ -23,7 +24,7 @@ class MilkStatementsScreen extends ConsumerWidget {
   const MilkStatementsScreen({super.key});
 
   static final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
   static final _qtyFormat = NumberFormat.decimalPattern('fr_FR');
 
   @override
@@ -98,6 +99,7 @@ class MilkStatementsScreen extends ConsumerWidget {
     final s = summary.statement;
     final isDraft = s.statut == 'DRAFT';
     final isValidated = s.statut == 'VALIDATED';
+    final canManage = ref.watch(currentUserProvider)?.role != 'CAISSIER';
 
     return [
       Text(summary.eleveurNom, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
@@ -106,11 +108,11 @@ class MilkStatementsScreen extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
       ),
       Text(_qtyFormat.format(s.totalLitres), overflow: TextOverflow.ellipsis),
-      Text(_amountFormat.format(s.montantLait / 100), overflow: TextOverflow.ellipsis),
-      Text(_amountFormat.format(s.primes / 100), overflow: TextOverflow.ellipsis),
-      Text(_amountFormat.format(s.deductionAliments / 100), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(s.montantLait), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(s.primes), overflow: TextOverflow.ellipsis),
+      Text(_amountFormat.format(s.deductionAliments), overflow: TextOverflow.ellipsis),
       Text(
-        _amountFormat.format(s.net / 100),
+        _amountFormat.format(s.net),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontWeight: FontWeight.bold, color: s.net < 0 ? Theme.of(context).colorScheme.error : null),
       ),
@@ -147,6 +149,16 @@ class MilkStatementsScreen extends ConsumerWidget {
               tooltip: strings.laitTooltipPrintTicket,
               onPressed: () => _print(context, ref, s, summary.eleveurNom, strings),
             ),
+          // A validated/paid statement already moved real money (ledger
+          // credits, maybe a cash payment); deleting it reverses all of
+          // that, so it's restricted to ADMIN/GERANT — see
+          // LaitService.deleteStatement.
+          if (!isDraft && canManage)
+            IconButton(
+              icon: Icon(Icons.delete_outline, size: 20, color: Theme.of(context).colorScheme.error),
+              tooltip: strings.delete,
+              onPressed: () => _delete(context, ref, s, strings),
+            ),
         ],
       ),
     ];
@@ -173,10 +185,11 @@ class MilkStatementsScreen extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, MilkStatement statement, AppStrings strings) async {
+    final isDraft = statement.statut == 'DRAFT';
     final confirmed = await confirmDialog(
       context,
-      title: strings.laitDeleteDraftTitle,
-      message: strings.deleteConfirmMessage,
+      title: isDraft ? strings.laitDeleteDraftTitle : strings.laitDeleteStatementTitle,
+      message: isDraft ? strings.deleteConfirmMessage : strings.laitDeleteStatementMessage,
       confirmLabel: strings.delete,
       danger: true,
     );
@@ -185,8 +198,10 @@ class MilkStatementsScreen extends ConsumerWidget {
     final actingUser = ref.read(currentUserProvider);
     if (actingUser == null) return;
     try {
-      await ref.read(laitServiceProvider).deleteDraftStatement(actingUser: actingUser, statementId: statement.id);
-      if (context.mounted) showSuccessSnackbar(context, strings.laitDraftDeleted);
+      await ref.read(laitServiceProvider).deleteStatement(actingUser: actingUser, statementId: statement.id);
+      if (context.mounted) {
+        showSuccessSnackbar(context, isDraft ? strings.laitDraftDeleted : strings.laitStatementDeleted);
+      }
     } catch (e) {
       final message = e is StateError ? e.message : strings.errorDeleting;
       if (context.mounted) showErrorSnackbar(context, message);
@@ -194,20 +209,34 @@ class MilkStatementsScreen extends ConsumerWidget {
   }
 
   Future<void> _recordPayment(BuildContext context, WidgetRef ref, MilkStatement statement, AppStrings strings) async {
-    final confirmed = await confirmDialog(
-      context,
-      title: strings.laitRecordPaymentTitle,
-      message: statement.net > 0
-          ? strings.laitRecordPaymentMessagePositive(_amountFormat.format(statement.net / 100))
-          : strings.laitRecordPaymentMessageZero,
-      confirmLabel: strings.confirm,
-    );
-    if (!confirmed) return;
+    String? paymentMode;
+    if (statement.net > 0) {
+      // A real payment is leaving the coop, so ask how — only "Espèces"
+      // posts a cash-register movement (see LaitService.recordPayment).
+      paymentMode = await showMilkPaymentModeDialog(
+        context,
+        message: strings.laitRecordPaymentMessagePositive(_amountFormat.format(statement.net)),
+      );
+      if (paymentMode == null) return;
+    } else {
+      final confirmed = await confirmDialog(
+        context,
+        title: strings.laitRecordPaymentTitle,
+        message: strings.laitRecordPaymentMessageZero,
+        confirmLabel: strings.confirm,
+      );
+      if (!confirmed) return;
+      paymentMode = 'Espèces';
+    }
 
     final actingUser = ref.read(currentUserProvider);
     if (actingUser == null) return;
     try {
-      await ref.read(laitServiceProvider).recordPayment(actingUser: actingUser, statementId: statement.id);
+      await ref.read(laitServiceProvider).recordPayment(
+            actingUser: actingUser,
+            statementId: statement.id,
+            paymentMode: paymentMode,
+          );
       if (context.mounted) showSuccessSnackbar(context, strings.laitPaymentRecorded);
     } catch (e) {
       final message = e is StateError ? e.message : strings.laitErrorRecordingPayment;

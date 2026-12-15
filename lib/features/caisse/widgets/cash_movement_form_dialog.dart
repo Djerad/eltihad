@@ -40,7 +40,7 @@ class _CashMovementFormDialogState extends ConsumerState<CashMovementFormDialog>
       await ref.read(caisseServiceProvider).createManualMovement(
             actingUser: actingUser,
             type: _type,
-            montant: (double.parse(_montantController.text.trim().replaceAll(',', '.')) * 100).round(),
+            montant: double.parse(_montantController.text.trim().replaceAll(',', '.')).round(),
             libelle: _libelleController.text,
           );
       if (mounted) Navigator.of(context).pop();

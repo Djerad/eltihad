@@ -6,7 +6,7 @@ BeneficiaryCandidate _candidate({
   String nom = 'Éleveur Test',
   int statementId = 1,
   String? rib = '00123456789012345678',
-  int montant = 100000,
+  int montant = 1000,
 }) =>
     BeneficiaryCandidate(
       eleveurId: eleveurId,

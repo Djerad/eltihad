@@ -25,6 +25,7 @@ mixin ProduitsStringsMixin {
   String get produitsDialogEdit => isAr ? 'تعديل المنتج' : 'Modifier le produit';
   String get produitsCodeRequired => isAr ? 'الرمز مطلوب' : 'Code requis';
   String get produitsDesignationRequired => isAr ? 'التسمية مطلوبة' : 'Désignation requise';
+  String get produitsUniteRequired => isAr ? 'الوحدة مطلوبة' : 'Unité requise';
   String get produitsFieldTva => isAr ? 'الرسم على القيمة المضافة (%)' : 'TVA (%)';
   String get produitsFieldPrixAchat => isAr ? 'سعر الشراء (دج)' : "Prix d'achat (DA)";
   String get produitsFieldPrixVente => isAr ? 'سعر البيع (دج)' : 'Prix de vente (DA)';

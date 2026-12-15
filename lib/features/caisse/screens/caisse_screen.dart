@@ -16,7 +16,7 @@ class CaisseScreen extends ConsumerWidget {
   const CaisseScreen({super.key});
 
   static final _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,7 +41,7 @@ class CaisseScreen extends ConsumerWidget {
                     Text(strings.caisseBalanceLabel, style: Theme.of(context).textTheme.titleMedium),
                     Text(
                       balanceAsync.when(
-                        data: (balance) => _amountFormat.format(balance / 100),
+                        data: (balance) => _amountFormat.format(balance),
                         loading: () => '…',
                         error: (error, _) => strings.caisseBalanceLoadError,
                       ),
@@ -104,7 +104,7 @@ class CaisseScreen extends ConsumerWidget {
         DataCell(Text(_dateTimeFormat.format(movement.date))),
         DataCell(Text(isIn ? strings.caisseTypeIn : strings.caisseTypeOut, style: TextStyle(color: color))),
         DataCell(Text(
-          '${isIn ? '+' : '-'}${_amountFormat.format(movement.montant / 100)}',
+          '${isIn ? '+' : '-'}${_amountFormat.format(movement.montant)}',
           style: TextStyle(color: color, fontWeight: FontWeight.w600),
         )),
         DataCell(Text(_sourceLabel(strings, movement.sourceType))),
@@ -127,6 +127,12 @@ class CaisseScreen extends ConsumerWidget {
         return strings.caisseSourceAvoir;
       case 'MANUEL':
         return strings.caisseSourceManuel;
+      case 'ACHAT':
+        return strings.caisseSourceAchat;
+      case 'PAIEMENT_FOURNISSEUR':
+        return strings.caisseSourceFournisseurPayment;
+      case 'RETOUR_ACHAT':
+        return strings.caisseSourceRetourAchat;
       default:
         return sourceType ?? '-';
     }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../../depenses/depenses_service.dart' show expensePaymentModes;
@@ -28,12 +29,12 @@ class _ClientPaymentDialogState extends ConsumerState<ClientPaymentDialog> {
   String _paymentMode = expensePaymentModes.first;
   bool _saving = false;
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   void initState() {
     super.initState();
-    final suggested = widget.balance > 0 ? widget.balance / 100 : 0;
+    final suggested = widget.balance > 0 ? widget.balance : 0;
     _montantController = TextEditingController(text: suggested == 0 ? '' : suggested.toString());
   }
 
@@ -55,7 +56,7 @@ class _ClientPaymentDialogState extends ConsumerState<ClientPaymentDialog> {
       await ref.read(clientsServiceProvider).recordPayment(
             actingUser: actingUser,
             clientId: widget.client.id,
-            montant: (double.parse(_montantController.text.trim().replaceAll(',', '.')) * 100).round(),
+            montant: double.parse(_montantController.text.trim().replaceAll(',', '.')).round(),
             paymentMode: _paymentMode,
             libelle: _libelleController.text,
           );
@@ -83,7 +84,7 @@ class _ClientPaymentDialogState extends ConsumerState<ClientPaymentDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '${strings.clientsCurrentBalanceLabel} ${_amountFormat.format(widget.balance / 100)}',
+                '${strings.clientsCurrentBalanceLabel} ${_amountFormat.format(widget.balance)}',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: AppTheme.spaceMd),
@@ -91,16 +92,20 @@ class _ClientPaymentDialogState extends ConsumerState<ClientPaymentDialog> {
                 controller: _montantController,
                 decoration: InputDecoration(labelText: strings.clientsFieldMontantPaye),
                 keyboardType: TextInputType.number,
-                validator: (v) => (v == null || double.tryParse(v.trim().replaceAll(',', '.')) == null)
-                    ? strings.clientsInvalidMontant
-                    : null,
+                validator: (v) {
+                  final parsed = v == null ? null : double.tryParse(v.trim().replaceAll(',', '.'));
+                  if (parsed == null || parsed <= 0) return strings.clientsInvalidMontant;
+                  if (parsed > widget.balance) return strings.clientsMontantExceedsBalance;
+                  return null;
+                },
               ),
               const SizedBox(height: AppTheme.spaceMd),
-              DropdownButtonFormField<String>(
-                initialValue: _paymentMode,
+              SearchableDropdownField<String>(
+                items: expensePaymentModes,
+                itemLabel: (m) => m,
+                value: _paymentMode,
                 decoration: InputDecoration(labelText: strings.clientsFieldPaymentMode),
-                items: [for (final m in expensePaymentModes) DropdownMenuItem(value: m, child: Text(m))],
-                onChanged: (value) => setState(() => _paymentMode = value!),
+                onChanged: (value) => setState(() => _paymentMode = value ?? _paymentMode),
               ),
               const SizedBox(height: AppTheme.spaceMd),
               TextFormField(

@@ -17,7 +17,7 @@ class ExpensesTab extends ConsumerWidget {
   const ExpensesTab({super.key});
 
   static final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,7 +83,7 @@ class ExpensesTab extends ConsumerWidget {
       cells: [
         DataCell(Text(_dateFormat.format(expense.date))),
         DataCell(Text(summary.categoryNom)),
-        DataCell(Text(_amountFormat.format(expense.montant / 100))),
+        DataCell(Text(_amountFormat.format(expense.montant))),
         DataCell(Text(strings.depensesPaymentModeLabel(expense.paymentMode))),
         DataCell(Text(expense.libelle ?? '', overflow: TextOverflow.ellipsis)),
         DataCell(

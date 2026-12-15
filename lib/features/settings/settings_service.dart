@@ -37,6 +37,37 @@ class SettingsService {
   }
 
   // ---------------------------------------------------------------------
+  // Product units (configurable list shown in the produit form's unit
+  // dropdown) — same simple named-list shape as expense categories.
+  // ---------------------------------------------------------------------
+
+  Stream<List<ProduitUnite>> watchUnites() {
+    final query = _db.select(_db.produitUnites)..orderBy([(u) => OrderingTerm.asc(u.nom)]);
+    return query.watch();
+  }
+
+  Future<void> createUnite({required User actingUser, required String nom}) async {
+    _requireAdmin(actingUser);
+    try {
+      await _db.into(_db.produitUnites).insert(ProduitUnitesCompanion.insert(nom: nom.trim()));
+    } catch (e) {
+      throw StateError(_friendlyError(e, duplicateMessage: 'Cette unité existe déjà.'));
+    }
+  }
+
+  Future<void> deleteUnite({required User actingUser, required int id}) async {
+    _requireAdmin(actingUser);
+    try {
+      await _db.transaction(() async {
+        await (_db.delete(_db.produitUnites)..where((u) => u.id.equals(id))).go();
+        await _logAudit(actingUser.id, 'DELETE', 'produit_unites', id);
+      });
+    } catch (e) {
+      throw StateError(_friendlyError(e, duplicateMessage: ''));
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Tax brackets (TVA / TIMBRE)
   // ---------------------------------------------------------------------
 

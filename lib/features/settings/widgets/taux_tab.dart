@@ -17,7 +17,7 @@ import 'tax_bracket_form_dialog.dart';
 class TauxTab extends ConsumerWidget {
   const TauxTab({super.key});
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,9 +70,9 @@ class TauxTab extends ConsumerWidget {
     return DataRow(
       cells: [
         DataCell(Text(bracket.type == 'TVA' ? strings.settingsTypeTva : strings.settingsTypeTimbre)),
-        DataCell(Text(_amountFormat.format(bracket.minAmount / 100))),
+        DataCell(Text(_amountFormat.format(bracket.minAmount))),
         DataCell(Text(
-          bracket.maxAmount == null ? strings.settingsUnlimited : _amountFormat.format(bracket.maxAmount! / 100),
+          bracket.maxAmount == null ? strings.settingsUnlimited : _amountFormat.format(bracket.maxAmount!),
         )),
         DataCell(Text('${(bracket.rate * 100).toStringAsFixed(2)} %')),
         DataCell(Row(

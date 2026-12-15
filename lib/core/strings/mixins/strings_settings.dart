@@ -6,6 +6,7 @@ mixin SettingsStringsMixin {
   String get settingsTabInfo => isAr ? 'معلومات التعاونية' : 'Informations coopérative';
   String get settingsTabTaux => isAr ? 'المعدلات (الرسم على القيمة المضافة / الطابع)' : 'Taux (TVA / Timbre)';
   String get settingsTabUsers => isAr ? 'المستخدمون' : 'Utilisateurs';
+  String get settingsTabUnites => isAr ? 'الوحدات' : 'Unités';
 
   // Informations tab
   String get settingsFieldNom => isAr ? 'اسم التعاونية' : 'Nom de la coopérative';
@@ -16,6 +17,9 @@ mixin SettingsStringsMixin {
   String get settingsFieldArticle => isAr ? 'رقم المقال (Article)' : "N° Article";
   String get settingsFieldRibCpa => isAr ? 'الحساب البنكي (RIB CPA)' : 'RIB CPA';
   String get settingsInfoSaved => isAr ? 'تم تسجيل المعلومات.' : 'Informations enregistrées.';
+  String get settingsSectionMilkPrices => isAr ? 'أسعار الحليب' : 'Tarifs du lait';
+  String get settingsFieldPrixLaitBase => isAr ? 'السعر القاعدي (دج/ل)' : 'Prix de base (DA/L)';
+  String get settingsFieldPrixLaitSubventionne => isAr ? 'السعر المدعّم (دج/ل)' : 'Prix subventionné (DA/L)';
 
   // Taux tab
   String get settingsNewRate => isAr ? 'معدل جديد' : 'Nouveau taux';
@@ -37,6 +41,14 @@ mixin SettingsStringsMixin {
   String get settingsMaxAmountHelper => isAr ? 'اتركه فارغًا لغير محدود' : 'Laisser vide pour illimité';
   String get settingsInvalidRate => isAr ? 'معدل غير صالح' : 'Taux invalide';
   String get settingsInvalidAmount => isAr ? 'مبلغ غير صالح' : 'Montant invalide';
+
+  // Unités tab
+  String get settingsUniteNew => isAr ? 'وحدة جديدة' : 'Nouvelle unité';
+  String get settingsNoUnites => isAr ? 'لا توجد وحدة مُعدّة.' : 'Aucune unité configurée.';
+  String get settingsFieldUniteNom => isAr ? 'اسم الوحدة' : "Nom de l'unité";
+  String get settingsUniteNomRequired => isAr ? 'اسم الوحدة مطلوب' : "Nom de l'unité requis";
+  String settingsDeleteUniteTitle(String nom) => isAr ? 'حذف "$nom"؟' : 'Supprimer "$nom" ?';
+  String get settingsUniteDeleted => isAr ? 'تم حذف الوحدة.' : 'Unité supprimée.';
 
   // Utilisateurs tab
   String get settingsNewUser => isAr ? 'مستخدم جديد' : 'Nouvel utilisateur';

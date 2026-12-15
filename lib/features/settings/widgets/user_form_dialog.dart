@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../settings_providers.dart';
@@ -126,15 +127,16 @@ class _UserFormDialogState extends ConsumerState<UserFormDialog> {
                 },
               ),
               const SizedBox(height: AppTheme.spaceMd),
-              DropdownButtonFormField<String>(
-                initialValue: _role,
+              SearchableDropdownField<String>(
+                items: const ['ADMIN', 'GERANT', 'CAISSIER'],
+                itemLabel: (v) => switch (v) {
+                  'ADMIN' => strings.settingsRoleAdmin,
+                  'GERANT' => strings.settingsRoleGerant,
+                  _ => strings.settingsRoleCaissier,
+                },
+                value: _role,
                 decoration: InputDecoration(labelText: strings.settingsColRole),
-                items: [
-                  DropdownMenuItem(value: 'ADMIN', child: Text(strings.settingsRoleAdmin)),
-                  DropdownMenuItem(value: 'GERANT', child: Text(strings.settingsRoleGerant)),
-                  DropdownMenuItem(value: 'CAISSIER', child: Text(strings.settingsRoleCaissier)),
-                ],
-                onChanged: (value) => setState(() => _role = value!),
+                onChanged: (value) => setState(() => _role = value ?? _role),
               ),
               if (_isEditing) ...[
                 const SizedBox(height: AppTheme.spaceSm),

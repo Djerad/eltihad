@@ -23,3 +23,14 @@ final milkGapProvider = FutureProvider.family<double, ({DateTime start, DateTime
   ref.watch(milkDeliveriesListProvider);
   return ref.watch(laitServiceProvider).watchGap(start: period.start, end: period.end);
 });
+
+/// Milk still available to deliver on a given date (see
+/// `LaitService.availableMilkOn`), shown live in the delivery dialog.
+/// Recomputes whenever deliveries change or the date/excluded-id changes.
+final availableMilkProvider =
+    FutureProvider.family<double, ({DateTime date, int? excludingDeliveryId})>((ref, params) {
+  ref.watch(milkDeliveriesListProvider);
+  return ref
+      .watch(laitServiceProvider)
+      .availableMilkOn(date: params.date, excludingDeliveryId: params.excludingDeliveryId);
+});

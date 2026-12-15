@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/calculations/document_totals.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import 'achat_line_draft.dart';
 
@@ -26,7 +27,7 @@ class AchatLineEditor extends ConsumerWidget {
   final VoidCallback onChanged;
   final VoidCallback onRemove;
 
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,15 +41,14 @@ class AchatLineEditor extends ConsumerWidget {
         children: [
           Expanded(
             flex: 3,
-            child: DropdownButtonFormField<int>(
-              initialValue: draft.produitId,
-              isDense: true,
-              decoration: InputDecoration(labelText: strings.achatsLineProduit),
-              items: [
-                for (final p in produits)
-                  DropdownMenuItem(value: p.id, child: Text(p.designation, overflow: TextOverflow.ellipsis)),
-              ],
-              onChanged: editable ? (id) => _onProduitSelected(id) : null,
+            child: SearchableDropdownField<Produit>(
+              items: produits,
+              itemLabel: (p) => p.designation,
+              value: findProduit(produits, draft.produitId),
+              enabled: editable,
+              decoration: InputDecoration(labelText: strings.achatsLineProduit, isDense: true),
+              matcher: (p, q) => p.designation.toLowerCase().contains(q) || p.code.toLowerCase().contains(q),
+              onChanged: (p) => _onProduitSelected(p?.id),
             ),
           ),
           const SizedBox(width: AppTheme.spaceSm),
@@ -85,7 +85,7 @@ class AchatLineEditor extends ConsumerWidget {
           SizedBox(
             width: 110,
             child: Text(
-              _amountFormat.format(totalHt / 100),
+              _amountFormat.format(totalHt),
               textAlign: TextAlign.end,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
@@ -105,7 +105,7 @@ class AchatLineEditor extends ConsumerWidget {
     draft.produitId = id;
     final produit = findProduit(produits, id);
     if (produit != null && draft.prixUnitaireController.text.trim().isEmpty) {
-      draft.prixUnitaireController.text = (produit.prixAchat / 100).toString();
+      draft.prixUnitaireController.text = produit.prixAchat.toString();
       draft.tvaController.text = (produit.tvaRate * 100).toString();
     }
     onChanged();

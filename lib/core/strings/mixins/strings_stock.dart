@@ -20,10 +20,11 @@ mixin StockStringsMixin {
   // StockAdjustmentDialog
   String stockAdjustTitle(String designation) =>
       isAr ? 'تسوية المخزون — $designation' : 'Ajustement de stock — $designation';
-  String get stockFieldQuantite => isAr ? 'الكمية (+ أو -)' : 'Quantité (+ ou -)';
-  String get stockQuantiteHelper =>
-      isAr ? 'موجب للإضافة، سالب للسحب' : 'Positif pour ajouter, négatif pour retirer';
+  String get stockFieldQuantite => isAr ? 'الكمية الجديدة' : 'Nouvelle quantité';
+  String stockCurrentStockLabel(String current) => isAr ? 'المخزون الحالي : $current' : 'Stock actuel : $current';
   String get stockInvalidQuantite => isAr ? 'كمية غير صالحة' : 'Quantité invalide';
+  String get stockQuantiteUnchanged =>
+      isAr ? 'أدخل كمية مختلفة عن المخزون الحالي' : "Entrez une quantité différente du stock actuel";
   String get stockFieldMotif => isAr ? 'السبب (جرد، كسر...)' : 'Motif (inventaire, casse...)';
   String get stockValidate => isAr ? 'تأكيد' : 'Valider';
 

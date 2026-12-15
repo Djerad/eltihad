@@ -30,18 +30,18 @@ void main() {
     test('a VALIDATED statement for a breeder with a valid RIB and positive net is eligible', () async {
       final admin = await _seedUser(db, role: 'ADMIN');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678');
-      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 500000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 5000);
 
       final result = await service.computeEligibility(periodStart: _periodStart, periodEnd: _periodEnd);
       expect(result, hasLength(1));
       expect(result.single.isEligible, isTrue);
-      expect(result.single.candidate.montant, 500000);
+      expect(result.single.candidate.montant, 5000);
     });
 
     test('a breeder without a RIB is reported as missing, not silently skipped', () async {
       final admin = await _seedUser(db, role: 'ADMIN');
       final eleveurId = await _seedEleveur(db, rib: null);
-      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 100000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 1000);
 
       final result = await service.computeEligibility(periodStart: _periodStart, periodEnd: _periodEnd);
       expect(result.single.isEligible, isFalse);
@@ -71,21 +71,21 @@ void main() {
       final admin = await _seedUser(db, role: 'ADMIN');
       final withRib = await _seedEleveur(db, rib: '00000000001234567890', nom: 'Avec RIB');
       final withoutRib = await _seedEleveur(db, rib: null, nom: 'Sans RIB');
-      await _seedValidatedStatement(db, admin: admin, eleveurId: withRib, net: 300000);
-      await _seedValidatedStatement(db, admin: admin, eleveurId: withoutRib, net: 200000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: withRib, net: 3000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: withoutRib, net: 2000);
 
       final exportId =
           await service.generateExport(actingUser: admin, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
 
       final export = await (db.select(db.bankTransferExports)..where((e) => e.id.equals(exportId))).getSingle();
       expect(export.beneficiaryCount, 1);
-      expect(export.totalAmount, 300000);
+      expect(export.totalAmount, 3000);
       expect(export.statut, 'GENERATED');
 
       final lines = await (db.select(db.bankTransferExportLines)..where((l) => l.exportId.equals(exportId))).get();
       expect(lines, hasLength(1));
       expect(lines.single.rib, '00000000001234567890');
-      expect(lines.single.montant, 300000);
+      expect(lines.single.montant, 3000);
     });
 
     test('throws instead of generating an empty file when nobody is eligible', () async {
@@ -110,7 +110,7 @@ void main() {
     test('a statement already in a non-rejected export cannot be exported a second time', () async {
       final admin = await _seedUser(db, role: 'ADMIN');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678');
-      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 400000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 4000);
 
       await service.generateExport(actingUser: admin, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
 
@@ -126,7 +126,7 @@ void main() {
     test('buildExportFile returns bytes that round-trip the snapshotted RIB and amount', () async {
       final admin = await _seedUser(db, role: 'ADMIN');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678', nom: 'Ghedir Said');
-      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 123456);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 1235);
 
       final exportId =
           await service.generateExport(actingUser: admin, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
@@ -134,7 +134,7 @@ void main() {
       final content = String.fromCharCodes(bytes);
 
       expect(content, contains('00123456789012345678'));
-      expect(content, contains('1234,56'));
+      expect(content, contains('1235,00'));
       expect(content, contains('Ghedir Said'));
     });
   });
@@ -143,7 +143,7 @@ void main() {
     test('confirmExport pays every underlying statement via LaitService and marks the export CONFIRMED', () async {
       final admin = await _seedUser(db, role: 'ADMIN');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678');
-      final statementId = await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 400000);
+      final statementId = await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 4000);
 
       final exportId =
           await service.generateExport(actingUser: admin, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
@@ -157,9 +157,9 @@ void main() {
 
       statement = await (db.select(db.milkStatements)..where((s) => s.id.equals(statementId))).getSingle();
       expect(statement.statut, 'PAID');
-      final cash = await db.select(db.cashMovements).get();
-      expect(cash, hasLength(1));
-      expect(cash.single.montant, 400000);
+      // A bank transfer never touches the physical till — see
+      // LaitService.recordPayment's "Espèces only" cash-movement rule.
+      expect(await db.select(db.cashMovements).get(), isEmpty);
 
       final export = await (db.select(db.bankTransferExports)..where((e) => e.id.equals(exportId))).getSingle();
       expect(export.statut, 'CONFIRMED');
@@ -168,7 +168,7 @@ void main() {
     test('only ADMIN can confirm an export; GERANT can generate/submit but not confirm', () async {
       final gerant = await _seedUser(db, role: 'GERANT');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678');
-      await _seedValidatedStatement(db, admin: await _seedUser(db, role: 'ADMIN'), eleveurId: eleveurId, net: 400000);
+      await _seedValidatedStatement(db, admin: await _seedUser(db, role: 'ADMIN'), eleveurId: eleveurId, net: 4000);
 
       final exportId =
           await service.generateExport(actingUser: gerant, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
@@ -182,7 +182,7 @@ void main() {
     test('rejectExport frees the statement for a future export; a CONFIRMED export cannot be rejected', () async {
       final admin = await _seedUser(db, role: 'ADMIN');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678');
-      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 400000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 4000);
 
       final exportId =
           await service.generateExport(actingUser: admin, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
@@ -204,7 +204,7 @@ void main() {
     test('history exposes the administrator who generated the export', () async {
       final admin = await _seedUser(db, role: 'ADMIN', fullName: 'Admin Test');
       final eleveurId = await _seedEleveur(db, rib: '00123456789012345678');
-      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 400000);
+      await _seedValidatedStatement(db, admin: admin, eleveurId: eleveurId, net: 4000);
       await service.generateExport(actingUser: admin, periodStart: _periodStart, periodEnd: _periodEnd, format: 'CSV');
 
       final summaries = await service.watchExports().first;

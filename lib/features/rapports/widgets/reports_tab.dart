@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../rapports_providers.dart';
 import '../rapports_service.dart';
 import 'report_table.dart';
@@ -59,14 +60,12 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
             children: [
               SizedBox(
                 width: 220,
-                child: DropdownButtonFormField<ReportType>(
-                  initialValue: _type,
+                child: SearchableDropdownField<ReportType>(
+                  items: ReportType.values,
+                  itemLabel: (t) => strings.rapportsTypeLabel(t.name),
+                  value: _type,
                   decoration: InputDecoration(labelText: strings.rapportsFilterType, isDense: true),
-                  items: [
-                    for (final t in ReportType.values)
-                      DropdownMenuItem(value: t, child: Text(strings.rapportsTypeLabel(t.name))),
-                  ],
-                  onChanged: (value) => setState(() => _type = value!),
+                  onChanged: (value) => setState(() => _type = value ?? _type),
                 ),
               ),
               const SizedBox(width: AppTheme.spaceMd),

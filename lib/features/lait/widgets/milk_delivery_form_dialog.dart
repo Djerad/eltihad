@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/locale_providers.dart';
+import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../laiteries_providers.dart';
 import '../lait_providers.dart';
+
+final _qtyFormat = NumberFormat.decimalPattern('fr_FR');
 
 /// Create/edit a milk delivery to a dairy.
 class MilkDeliveryFormDialog extends ConsumerStatefulWidget {
@@ -38,7 +42,7 @@ class _MilkDeliveryFormDialogState extends ConsumerState<MilkDeliveryFormDialog>
     _laiterieId = d?.laiterieId;
     _date = d?.date ?? DateTime.now();
     _litresController = TextEditingController(text: d == null ? '' : d.litres.toString());
-    _prixController = TextEditingController(text: d == null ? '' : (d.prixUnitaire / 100).toString());
+    _prixController = TextEditingController(text: d == null ? '' : d.prixUnitaire.toString());
     _noteController = TextEditingController(text: d?.note ?? '');
   }
 
@@ -60,7 +64,7 @@ class _MilkDeliveryFormDialogState extends ConsumerState<MilkDeliveryFormDialog>
     setState(() => _saving = true);
 
     final litres = double.parse(_litresController.text.trim().replaceAll(',', '.'));
-    final prixUnitaire = (double.parse(_prixController.text.trim().replaceAll(',', '.')) * 100).round();
+    final prixUnitaire = double.parse(_prixController.text.trim().replaceAll(',', '.')).round();
 
     try {
       final service = ref.read(laitServiceProvider);
@@ -82,8 +86,9 @@ class _MilkDeliveryFormDialogState extends ConsumerState<MilkDeliveryFormDialog>
         );
       }
       if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (mounted) showErrorSnackbar(context, ref.read(appStringsProvider).genericError);
+    } catch (e) {
+      final message = e is StateError ? e.message : ref.read(appStringsProvider).genericError;
+      if (mounted) showErrorSnackbar(context, message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -91,15 +96,47 @@ class _MilkDeliveryFormDialogState extends ConsumerState<MilkDeliveryFormDialog>
 
   String? _orNull(String value) => value.trim().isEmpty ? null : value.trim();
 
+  Widget _availableMilkBadge(AppStrings strings) {
+    final availableAsync = ref.watch(
+      availableMilkProvider((date: _date, excludingDeliveryId: widget.delivery?.id)),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceSm, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryGreen.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '${strings.laitAvailableMilk} : ',
+              style: TextStyle(color: AppTheme.primaryGreen.withValues(alpha: 0.85), fontSize: 12),
+            ),
+            TextSpan(
+              text: availableAsync.when(
+                data: (value) => '${_qtyFormat.format(value)} L',
+                loading: () => '…',
+                error: (_, _) => '-',
+              ),
+              style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _laiterieDropdown() {
     final laiteriesAsync = ref.watch(laiteriesListProvider);
     final strings = ref.watch(appStringsProvider);
     return laiteriesAsync.when(
-      data: (laiteries) => DropdownButtonFormField<int>(
-        initialValue: _laiterieId,
+      data: (laiteries) => SearchableDropdownField<Laiterie>(
+        items: laiteries,
+        itemLabel: (l) => l.nom,
+        value: laiteries.where((l) => l.id == _laiterieId).firstOrNull,
         decoration: InputDecoration(labelText: strings.laitColLaiterie),
-        items: [for (final l in laiteries) DropdownMenuItem(value: l.id, child: Text(l.nom))],
-        onChanged: (value) => setState(() => _laiterieId = value),
+        onChanged: (l) => setState(() => _laiterieId = l?.id),
         validator: (v) => v == null ? strings.laitFieldLaiterieRequired : null,
       ),
       loading: () => const LinearProgressIndicator(),
@@ -147,6 +184,8 @@ class _MilkDeliveryFormDialogState extends ConsumerState<MilkDeliveryFormDialog>
                   ),
                 ],
               ),
+              const SizedBox(height: AppTheme.spaceSm),
+              _availableMilkBadge(strings),
               const SizedBox(height: AppTheme.spaceMd),
               TextFormField(
                 controller: _prixController,

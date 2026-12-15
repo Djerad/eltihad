@@ -21,6 +21,9 @@ mixin CaisseStringsMixin {
   String get caisseSourceClientPayment => isAr ? 'دفع العميل' : 'Paiement client';
   String get caisseSourceAvoir => isAr ? 'إشعار دائن' : 'Avoir';
   String get caisseSourceManuel => isAr ? 'يدوي' : 'Manuel';
+  String get caisseSourceAchat => isAr ? 'شراء' : 'Achat';
+  String get caisseSourceFournisseurPayment => isAr ? 'دفع للمورد' : 'Paiement fournisseur';
+  String get caisseSourceRetourAchat => isAr ? 'مرتجع للمورد' : 'Retour fournisseur';
 
   // CashMovementFormDialog
   String get caisseDialogTitle => isAr ? 'عملية صندوق' : 'Mouvement de caisse';

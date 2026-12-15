@@ -126,7 +126,10 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             IconButton(
               icon: const Icon(Icons.tune, size: 20),
               tooltip: strings.stockTooltipAdjustment,
-              onPressed: () => showDialog(context: context, builder: (_) => StockAdjustmentDialog(produit: produit)),
+              onPressed: () => showDialog(
+                context: context,
+                builder: (_) => StockAdjustmentDialog(produit: produit, currentStock: state.current),
+              ),
             ),
         ],
       ),

@@ -17,10 +17,10 @@ void main() {
       periodStart: DateTime(2026, 3, 1),
       periodEnd: DateTime(2026, 3, 31),
       totalLitres: 620,
-      montantLait: 2790000,
-      primes: 50000,
-      deductionAliments: 80000,
-      net: 2760000,
+      montantLait: 27900,
+      primes: 500,
+      deductionAliments: 800,
+      net: 27600,
       statut: 'VALIDATED',
     );
 

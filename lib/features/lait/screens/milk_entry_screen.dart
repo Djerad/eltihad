@@ -13,6 +13,12 @@ import '../../settings/settings_providers.dart';
 import '../lait_providers.dart';
 import '../widgets/milk_entry_row.dart';
 
+/// Settings prices are free-text and may be a plain integer ("45") or,
+/// for a value migrated from the old centimes storage, a decimal string
+/// like "45.0" — `int.tryParse` rejects the latter and silently falls
+/// back to 0, which is the bug behind prices showing as "0 DA".
+int _parsePrice(String? raw) => (double.tryParse(raw ?? '') ?? 0).round();
+
 /// Fast keyboard entry for many breeders per day (CLAUDE.md Phase 4):
 /// one date, one row per active breeder, Enter moves to the next field.
 class MilkEntryScreen extends ConsumerStatefulWidget {
@@ -29,6 +35,15 @@ class _MilkEntryScreenState extends ConsumerState<MilkEntryScreen> {
   bool _saving = false;
 
   DateTime get _day => DateTime(_date.year, _date.month, _date.day);
+
+  double get _totalDuJour {
+    var total = 0.0;
+    for (final row in _rows.values) {
+      total += double.tryParse(row.matinController.text.trim().replaceAll(',', '.')) ?? 0;
+      total += double.tryParse(row.soirController.text.trim().replaceAll(',', '.')) ?? 0;
+    }
+    return total;
+  }
 
   @override
   void dispose() {
@@ -92,8 +107,8 @@ class _MilkEntryScreenState extends ConsumerState<MilkEntryScreen> {
     }
 
     final eleveurs = eleveursAsync.value!.where((e) => e.active).toList();
-    final prixBase = int.tryParse(settingsAsync.value![SettingsKeys.prixLaitBase] ?? '') ?? 0;
-    final prixSubventionne = int.tryParse(settingsAsync.value![SettingsKeys.prixLaitSubventionne] ?? '') ?? 0;
+    final prixBase = _parsePrice(settingsAsync.value![SettingsKeys.prixLaitBase]);
+    final prixSubventionne = _parsePrice(settingsAsync.value![SettingsKeys.prixLaitSubventionne]);
     _ensureRows(eleveurs, collectionsAsync.value!, prixBase);
 
     final compact = Responsive.isCompact(context);
@@ -131,6 +146,7 @@ class _MilkEntryScreenState extends ConsumerState<MilkEntryScreen> {
             ),
             _PriceBadge(label: strings.laitPriceBase, value: prixBase),
             _PriceBadge(label: strings.laitPriceSubventionne, value: prixSubventionne, color: const Color(0xFFB8860B)),
+            _TotalLitresBadge(label: strings.laitTotalDuJour, litres: _totalDuJour),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceSm, vertical: 6),
               decoration: BoxDecoration(
@@ -181,6 +197,41 @@ class _MilkEntryScreenState extends ConsumerState<MilkEntryScreen> {
   }
 }
 
+/// Live running total of the day's entries (morning + evening, every
+/// breeder), so staff can check it against the paper tally before saving.
+class _TotalLitresBadge extends StatelessWidget {
+  const _TotalLitresBadge({required this.label, required this.litres});
+
+  final String label;
+  final double litres;
+
+  @override
+  Widget build(BuildContext context) {
+    final qtyFormat = NumberFormat.decimalPattern('fr_FR');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceSm, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryGreen.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label : ',
+              style: TextStyle(color: AppTheme.primaryGreen.withValues(alpha: 0.85), fontSize: 12),
+            ),
+            TextSpan(
+              text: '${qtyFormat.format(litres)} L',
+              style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Small pill showing a per-liter price, used for the base/subsidized rates
 /// so they read as a glance-able badge instead of a plain line of text.
 class _PriceBadge extends StatelessWidget {
@@ -203,7 +254,7 @@ class _PriceBadge extends StatelessWidget {
           children: [
             TextSpan(text: '$label : ', style: TextStyle(color: color.withValues(alpha: 0.85), fontSize: 12)),
             TextSpan(
-              text: '${(value / 100).toStringAsFixed(2)} DA/L',
+              text: '$value DA/L',
               style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
             ),
           ],

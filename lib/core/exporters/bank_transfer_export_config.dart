@@ -16,7 +16,7 @@ class BankTransferExportConfig {
     this.fieldSeparator = ';',
     this.lineEnding = '\n',
     this.decimalSeparator = ',',
-    this.amountAsRawCentimes = false,
+    this.amountAsRawInteger = false,
     this.includeHeaderRow = true,
     this.encoding = utf8,
   });
@@ -27,13 +27,15 @@ class BankTransferExportConfig {
   final String fieldSeparator;
   final String lineEnding;
 
-  /// Used to render the amount as `<units><separator><centimes>` (e.g.
-  /// "1234,56"). Ignored when [amountAsRawCentimes] is true.
+  /// Used to render the amount as `<dinars><separator>00` — amounts are
+  /// whole dinars (rule 7), so the fractional part is always zero, but
+  /// some bank EDI formats still expect a 2-decimal field structurally.
+  /// Ignored when [amountAsRawInteger] is true.
   final String decimalSeparator;
 
-  /// Some EDI formats want the amount as a plain integer in centimes
-  /// (no decimal separator at all) instead of a formatted decimal value.
-  final bool amountAsRawCentimes;
+  /// Some EDI formats want the amount as a plain integer (no decimal
+  /// separator at all) instead of a formatted "whole,00" value.
+  final bool amountAsRawInteger;
 
   final bool includeHeaderRow;
 

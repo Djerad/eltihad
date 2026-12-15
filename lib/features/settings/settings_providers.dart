@@ -14,3 +14,6 @@ final taxBracketsProvider =
     StreamProvider<List<TaxBracket>>((ref) => ref.watch(settingsServiceProvider).watchTaxBrackets());
 
 final usersProvider = StreamProvider<List<User>>((ref) => ref.watch(settingsServiceProvider).watchUsers());
+
+final produitUnitesListProvider =
+    StreamProvider<List<ProduitUnite>>((ref) => ref.watch(settingsServiceProvider).watchUnites());

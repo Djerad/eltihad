@@ -41,7 +41,7 @@ class _TurnoverChartState extends ConsumerState<TurnoverChart> {
     if (data.isEmpty) return const SizedBox.shrink();
 
     final maxValue = data.map((d) => d.turnover).reduce((a, b) => a > b ? a : b);
-    final maxY = maxValue <= 0 ? 1.0 : maxValue / 100 * 1.2;
+    final maxY = maxValue <= 0 ? 1.0 : maxValue * 1.2;
 
     return Container(
       decoration: BoxDecoration(
@@ -116,7 +116,7 @@ class _TurnoverChartState extends ConsumerState<TurnoverChart> {
                         x: i,
                         barRods: [
                           BarChartRodData(
-                            toY: _grown ? data[i].turnover / 100 : 0,
+                            toY: _grown ? data[i].turnover.toDouble() : 0,
                             gradient: LinearGradient(
                               begin: Alignment.bottomCenter,
                               end: Alignment.topCenter,

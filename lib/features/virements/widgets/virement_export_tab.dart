@@ -11,6 +11,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/responsive_table.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../auth/auth_providers.dart';
 import '../bank_transfer_providers.dart';
 
@@ -18,7 +19,7 @@ final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
 final _amountFormat = NumberFormat.currency(
   locale: 'fr_FR',
   symbol: 'DA',
-  decimalDigits: 2,
+  decimalDigits: 0,
 );
 
 /// Period selection, summary cards, the eligibility/validation table, and
@@ -116,17 +117,15 @@ class _VirementExportTabState extends ConsumerState<VirementExportTab> {
         const SizedBox(width: AppTheme.spaceMd),
         SizedBox(
           width: 140,
-          child: DropdownButtonFormField<String>(
-            initialValue: _format,
+          child: SearchableDropdownField<String>(
+            items: const ['CSV', 'TXT'],
+            itemLabel: (v) => v,
+            value: _format,
             decoration: InputDecoration(
               labelText: strings.virementsExportFormat,
               isDense: true,
             ),
-            items: const [
-              DropdownMenuItem(value: 'CSV', child: Text('CSV')),
-              DropdownMenuItem(value: 'TXT', child: Text('TXT')),
-            ],
-            onChanged: (value) => setState(() => _format = value!),
+            onChanged: (value) => setState(() => _format = value ?? _format),
           ),
         ),
         const SizedBox(width: AppTheme.spaceMd),
@@ -337,19 +336,19 @@ class _VirementExportTabState extends ConsumerState<VirementExportTab> {
         overflow: TextOverflow.ellipsis,
       ),
       Text(
-        _amountFormat.format(c.montantLait / 100),
+        _amountFormat.format(c.montantLait),
         overflow: TextOverflow.ellipsis,
       ),
       Text(
-        _amountFormat.format(c.primes / 100),
+        _amountFormat.format(c.primes),
         overflow: TextOverflow.ellipsis,
       ),
       Text(
-        _amountFormat.format(c.deductionAliments / 100),
+        _amountFormat.format(c.deductionAliments),
         overflow: TextOverflow.ellipsis,
       ),
       Text(
-        _amountFormat.format(c.montant / 100),
+        _amountFormat.format(c.montant),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontWeight: FontWeight.bold,
@@ -371,7 +370,7 @@ class _VirementExportTabState extends ConsumerState<VirementExportTab> {
       title: strings.virementsConfirmExportTitle,
       message: strings.virementsConfirmExportMessage(
         eligible.length,
-        _amountFormat.format(total / 100),
+        _amountFormat.format(total),
       ),
       confirmLabel: strings.virementsExportButton,
     );
@@ -521,7 +520,7 @@ class _TotalAmountBanner extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            _amountFormat.format(amount / 100),
+            _amountFormat.format(amount),
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 18,

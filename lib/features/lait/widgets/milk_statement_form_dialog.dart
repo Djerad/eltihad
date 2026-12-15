@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../eleveurs/eleveurs_providers.dart';
 import '../lait_providers.dart';
@@ -39,7 +40,7 @@ class _MilkStatementFormDialogState extends ConsumerState<MilkStatementFormDialo
     final now = DateTime.now();
     _periodStart = s?.periodStart ?? DateTime(now.year, now.month, 1);
     _periodEnd = s?.periodEnd ?? DateTime(now.year, now.month + 1, 0);
-    _primesController = TextEditingController(text: s == null ? '0' : (s.primes / 100).toString());
+    _primesController = TextEditingController(text: s == null ? '0' : s.primes.toString());
   }
 
   @override
@@ -63,7 +64,7 @@ class _MilkStatementFormDialogState extends ConsumerState<MilkStatementFormDialo
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
-    final primes = (double.parse(_primesController.text.trim().replaceAll(',', '.')) * 100).round();
+    final primes = double.parse(_primesController.text.trim().replaceAll(',', '.')).round();
 
     try {
       final service = ref.read(laitServiceProvider);
@@ -106,16 +107,21 @@ class _MilkStatementFormDialogState extends ConsumerState<MilkStatementFormDialo
                 Text(strings.laitStatementEditLocked, style: Theme.of(context).textTheme.bodySmall)
               else
                 eleveursAsync.when(
-                  data: (eleveurs) => DropdownButtonFormField<int>(
-                    initialValue: _eleveurId,
-                    decoration: InputDecoration(labelText: strings.laitColEleveur),
-                    items: [
-                      for (final e in eleveurs.where((e) => e.active))
-                        DropdownMenuItem(value: e.id, child: Text('${e.code} — ${e.nom} ${e.prenom ?? ''}')),
-                    ],
-                    onChanged: (value) => setState(() => _eleveurId = value),
-                    validator: (v) => v == null ? strings.laitFieldEleveurRequired : null,
-                  ),
+                  data: (eleveurs) {
+                    final active = eleveurs.where((e) => e.active).toList();
+                    return SearchableDropdownField<Eleveur>(
+                      items: active,
+                      itemLabel: (e) => '${e.code} — ${e.nom} ${e.prenom ?? ''}',
+                      value: active.where((e) => e.id == _eleveurId).firstOrNull,
+                      decoration: InputDecoration(labelText: strings.laitColEleveur),
+                      matcher: (e, q) =>
+                          e.nom.toLowerCase().contains(q) ||
+                          e.code.toLowerCase().contains(q) ||
+                          (e.prenom ?? '').toLowerCase().contains(q),
+                      onChanged: (e) => setState(() => _eleveurId = e?.id),
+                      validator: (v) => v == null ? strings.laitFieldEleveurRequired : null,
+                    );
+                  },
                   loading: () => const LinearProgressIndicator(),
                   error: (error, _) => Text(strings.errorLabel(error)),
                 ),

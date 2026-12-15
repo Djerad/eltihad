@@ -5,11 +5,11 @@ void main() {
   group('computeCashBalance', () {
     test('sums IN and subtracts OUT', () {
       final balance = computeCashBalance(const [
-        CashMovementAmount(type: 'IN', montant: 500000),
-        CashMovementAmount(type: 'OUT', montant: 120000),
-        CashMovementAmount(type: 'IN', montant: 30000),
+        CashMovementAmount(type: 'IN', montant: 5000),
+        CashMovementAmount(type: 'OUT', montant: 1200),
+        CashMovementAmount(type: 'IN', montant: 300),
       ]);
-      expect(balance, 410000);
+      expect(balance, 4100);
     });
 
     test('zero for an empty list', () {
@@ -20,42 +20,42 @@ void main() {
   group('computeTiersBalance', () {
     test('positive balance means the third party owes the coop', () {
       final balance = computeTiersBalance(const [
-        TiersMovementAmount(debit: 80000, credit: 0),
-        TiersMovementAmount(debit: 0, credit: 20000),
+        TiersMovementAmount(debit: 800, credit: 0),
+        TiersMovementAmount(debit: 0, credit: 200),
       ]);
-      expect(balance, 60000);
+      expect(balance, 600);
     });
 
     test('negative balance means the coop owes the third party', () {
       final balance = computeTiersBalance(const [
-        TiersMovementAmount(debit: 10000, credit: 0),
-        TiersMovementAmount(debit: 0, credit: 50000),
+        TiersMovementAmount(debit: 100, credit: 0),
+        TiersMovementAmount(debit: 0, credit: 500),
       ]);
-      expect(balance, -40000);
+      expect(balance, -400);
     });
   });
 
   group('computeMilkMargin', () {
     test('delivery revenue minus collection cost', () {
-      expect(computeMilkMargin(deliveryRevenue: 500000, collectionCost: 420000), 80000);
+      expect(computeMilkMargin(deliveryRevenue: 5000, collectionCost: 4200), 800);
     });
   });
 
   group('turnover / profit formulas', () {
     test('computeTurnover adds feed sales and milk margin', () {
-      expect(computeTurnover(feedSalesHt: 1000000, milkMargin: 80000), 1080000);
+      expect(computeTurnover(feedSalesHt: 10000, milkMargin: 800), 10800);
     });
 
     test('computeGrossProfit subtracts COGS from sales', () {
-      expect(computeGrossProfit(salesHt: 1000000, cogs: 650000), 350000);
+      expect(computeGrossProfit(salesHt: 10000, cogs: 6500), 3500);
     });
 
     test('computeNetProfit subtracts expenses from gross profit', () {
-      expect(computeNetProfit(grossProfit: 350000, expenses: 120000), 230000);
+      expect(computeNetProfit(grossProfit: 3500, expenses: 1200), 2300);
     });
 
     test('net profit can go negative when expenses exceed gross profit', () {
-      expect(computeNetProfit(grossProfit: 100000, expenses: 150000), -50000);
+      expect(computeNetProfit(grossProfit: 1000, expenses: 1500), -500);
     });
   });
 }

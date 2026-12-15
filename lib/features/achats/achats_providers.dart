@@ -12,3 +12,7 @@ final achatsListProvider =
 final achatLinesProvider = StreamProvider.family<List<DocumentLine>, int>(
   (ref, documentId) => ref.watch(achatsServiceProvider).watchLines(documentId),
 );
+
+final achatReturnProvider = StreamProvider.family<Document?, int>(
+  (ref, bonEntreeId) => ref.watch(achatsServiceProvider).watchReturnFor(bonEntreeId),
+);

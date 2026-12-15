@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/next_code.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
+import '../../settings/settings_providers.dart';
 import '../produits_providers.dart';
-import '../produits_service.dart';
 
-/// Create/edit a product. Purchase/sale prices are entered in DA and
-/// converted to centimes (CLAUDE.md rule 7); the TVA rate is entered as a
-/// percentage (e.g. 19 -> 0.19).
+/// Create/edit a product. Purchase/sale prices are whole dinars (CLAUDE.md
+/// rule 7); the TVA rate is entered as a percentage (e.g. 19 -> 0.19).
 class ProduitFormDialog extends ConsumerStatefulWidget {
   const ProduitFormDialog({super.key, this.produit});
 
@@ -30,7 +31,7 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
   late final TextEditingController _tvaController;
   late final TextEditingController _stockInitialController;
   late final TextEditingController _stockMinController;
-  late String _unite;
+  String? _unite;
   late bool _active;
   bool _saving = false;
 
@@ -42,13 +43,18 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
     final p = widget.produit;
     _codeController = TextEditingController(text: p?.code ?? '');
     _designationController = TextEditingController(text: p?.designation ?? '');
-    _prixAchatController = TextEditingController(text: p == null ? '' : (p.prixAchat / 100).toString());
-    _prixVenteController = TextEditingController(text: p == null ? '' : (p.prixVente / 100).toString());
+    _prixAchatController = TextEditingController(text: p == null ? '' : p.prixAchat.toString());
+    _prixVenteController = TextEditingController(text: p == null ? '' : p.prixVente.toString());
     _tvaController = TextEditingController(text: p == null ? '19' : (p.tvaRate * 100).toString());
     _stockInitialController = TextEditingController(text: p == null ? '0' : p.stockInitial.toString());
     _stockMinController = TextEditingController(text: p == null ? '0' : p.stockMin.toString());
-    _unite = p?.unite ?? produitUnites.first;
+    _unite = p?.unite;
     _active = p?.active ?? true;
+
+    if (!_isEditing) {
+      final existingCodes = ref.read(produitsListProvider).valueOrNull?.map((x) => x.code) ?? const [];
+      _codeController.text = nextSequentialCode(existingCodes, 'PRD-');
+    }
   }
 
   @override
@@ -70,11 +76,12 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
     final actingUser = ref.read(currentUserProvider);
     if (actingUser == null) return;
 
-    final prixAchat = (_parse(_prixAchatController.text) * 100).round();
-    final prixVente = (_parse(_prixVenteController.text) * 100).round();
+    final prixAchat = _parse(_prixAchatController.text).round();
+    final prixVente = _parse(_prixVenteController.text).round();
     final tvaRate = _parse(_tvaController.text) / 100;
     final stockInitial = _parse(_stockInitialController.text);
     final stockMin = _parse(_stockMinController.text);
+    final unite = _unite!;
 
     try {
       final service = ref.read(produitsServiceProvider);
@@ -84,7 +91,7 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
           produit: widget.produit!.copyWith(
             code: _codeController.text.trim(),
             designation: _designationController.text.trim(),
-            unite: _unite,
+            unite: unite,
             prixAchat: prixAchat,
             prixVente: prixVente,
             tvaRate: tvaRate,
@@ -98,7 +105,7 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
           actingUser: actingUser,
           code: _codeController.text,
           designation: _designationController.text,
-          unite: _unite,
+          unite: unite,
           prixAchat: prixAchat,
           prixVente: prixVente,
           tvaRate: tvaRate,
@@ -127,6 +134,10 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final unites = ref.watch(produitUnitesListProvider).valueOrNull ?? const <ProduitUnite>[];
+    if (_unite == null && unites.isNotEmpty) {
+      _unite = unites.first.nom;
+    }
 
     return AlertDialog(
       title: Text(_isEditing ? strings.produitsDialogEdit : strings.produitsDialogNew),
@@ -165,14 +176,13 @@ class _ProduitFormDialogState extends ConsumerState<ProduitFormDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _unite,
+                      child: SearchableDropdownField<String>(
+                        items: [for (final u in {_unite, ...unites.map((u) => u.nom)}) ?u],
+                        itemLabel: strings.produitsUniteLabel,
+                        value: _unite,
                         decoration: InputDecoration(labelText: strings.produitsColUnite),
-                        items: [
-                          for (final u in produitUnites)
-                            DropdownMenuItem(value: u, child: Text(strings.produitsUniteLabel(u))),
-                        ],
-                        onChanged: (value) => setState(() => _unite = value!),
+                        onChanged: (value) => setState(() => _unite = value),
+                        validator: (v) => v == null ? strings.produitsUniteRequired : null,
                       ),
                     ),
                     const SizedBox(width: AppTheme.spaceMd),

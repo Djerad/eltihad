@@ -50,7 +50,7 @@ class SearchResult {
 }
 
 final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 final _qtyFormat = NumberFormat.decimalPattern('fr_FR');
 
 /// Reports by period and global search across past operations (CLAUDE.md
@@ -103,14 +103,14 @@ class RapportsService {
         d.numero == null ? '-' : '${d.numero}/${d.annee}',
         v.clientNom,
         d.paymentMode ?? '-',
-        _amountFormat.format(d.totalTtc / 100),
+        _amountFormat.format(d.totalTtc),
       ]);
     }
 
     return ReportResult(
       headers: const ['Date', 'Type', 'N°', 'Client', 'Paiement', 'Total TTC'],
       rows: rows,
-      totalsRow: ['', '', '', '', 'TOTAL', _amountFormat.format(totalTtc / 100)],
+      totalsRow: ['', '', '', '', 'TOTAL', _amountFormat.format(totalTtc)],
     );
   }
 
@@ -130,14 +130,14 @@ class RapportsService {
           _dateFormat.format(a.document.date),
           '${a.document.numero}/${a.document.annee}',
           a.fournisseurNom,
-          _amountFormat.format(a.document.totalTtc / 100),
+          _amountFormat.format(a.document.totalTtc),
         ],
     ];
 
     return ReportResult(
       headers: const ['Date', 'N°', 'Fournisseur', 'Total TTC'],
       rows: rows,
-      totalsRow: ['', '', 'TOTAL', _amountFormat.format(totalTtc / 100)],
+      totalsRow: ['', '', 'TOTAL', _amountFormat.format(totalTtc)],
     );
   }
 
@@ -154,8 +154,8 @@ class RapportsService {
           s.eleveurNom,
           '${_dateFormat.format(s.statement.periodStart)} - ${_dateFormat.format(s.statement.periodEnd)}',
           _qtyFormat.format(s.statement.totalLitres),
-          _amountFormat.format(s.statement.montantLait / 100),
-          _amountFormat.format(s.statement.net / 100),
+          _amountFormat.format(s.statement.montantLait),
+          _amountFormat.format(s.statement.net),
           _statutLabel(s.statement.statut),
         ],
     ];
@@ -163,7 +163,7 @@ class RapportsService {
     return ReportResult(
       headers: const ['Éleveur', 'Période', 'Litres', 'Montant lait', 'Net', 'Statut'],
       rows: rows,
-      totalsRow: ['', '', '', '', 'TOTAL : ${_amountFormat.format(totalNet / 100)}', ''],
+      totalsRow: ['', '', '', '', 'TOTAL : ${_amountFormat.format(totalNet)}', ''],
     );
   }
 
@@ -204,7 +204,7 @@ class RapportsService {
         [
           _dateFormat.format(e.expense.date),
           e.categoryNom,
-          _amountFormat.format(e.expense.montant / 100),
+          _amountFormat.format(e.expense.montant),
           e.expense.paymentMode ?? '-',
           e.expense.libelle ?? '',
         ],
@@ -213,7 +213,7 @@ class RapportsService {
     return ReportResult(
       headers: const ['Date', 'Catégorie', 'Montant', 'Paiement', 'Libellé'],
       rows: rows,
-      totalsRow: ['', 'TOTAL', _amountFormat.format(total / 100), '', ''],
+      totalsRow: ['', 'TOTAL', _amountFormat.format(total), '', ''],
     );
   }
 
@@ -239,13 +239,13 @@ class RapportsService {
       final client = clientsById[entry.key];
       if (client == null) continue;
       total += entry.value;
-      rows.add([client.code, client.nom, client.telephone ?? '', _amountFormat.format(entry.value / 100)]);
+      rows.add([client.code, client.nom, client.telephone ?? '', _amountFormat.format(entry.value)]);
     }
 
     return ReportResult(
       headers: const ['Code', 'Client', 'Téléphone', 'Solde'],
       rows: rows,
-      totalsRow: ['', '', 'TOTAL', _amountFormat.format(total / 100)],
+      totalsRow: ['', '', 'TOTAL', _amountFormat.format(total)],
     );
   }
 
@@ -265,7 +265,7 @@ class RapportsService {
           type: _typeLabel(d.type),
           description: '${v.clientNom} — ${numero.isEmpty ? 'Brouillon' : 'N° $numero'}',
           date: d.date,
-          amount: _amountFormat.format(d.totalTtc / 100),
+          amount: _amountFormat.format(d.totalTtc),
         ));
       }
     }
@@ -278,7 +278,7 @@ class RapportsService {
           type: "Bon d'entrée",
           description: '${a.fournisseurNom} — ${numero.isEmpty ? 'Brouillon' : 'N° $numero'}',
           date: d.date,
-          amount: _amountFormat.format(d.totalTtc / 100),
+          amount: _amountFormat.format(d.totalTtc),
         ));
       }
     }
@@ -289,7 +289,7 @@ class RapportsService {
           type: 'Relevé lait',
           description: s.eleveurNom,
           date: s.statement.periodEnd,
-          amount: _amountFormat.format(s.statement.net / 100),
+          amount: _amountFormat.format(s.statement.net),
         ));
       }
     }
@@ -300,7 +300,7 @@ class RapportsService {
           type: 'Dépense',
           description: '${e.categoryNom}${e.expense.libelle == null ? '' : ' — ${e.expense.libelle}'}',
           date: e.expense.date,
-          amount: _amountFormat.format(e.expense.montant / 100),
+          amount: _amountFormat.format(e.expense.montant),
         ));
       }
     }

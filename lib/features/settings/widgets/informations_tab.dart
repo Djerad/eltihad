@@ -37,6 +37,14 @@ class _InformationsTabState extends ConsumerState<InformationsTab> {
     for (final key in SettingsKeys.all) {
       _controllers[key]!.text = values[key] ?? '';
     }
+    // These two were migrated from centime storage and may still hold a
+    // decimal string like "45.0" — show the clean whole-DA value.
+    for (final key in [SettingsKeys.prixLaitBase, SettingsKeys.prixLaitSubventionne]) {
+      final raw = _controllers[key]!.text;
+      if (raw.isNotEmpty) {
+        _controllers[key]!.text = (double.tryParse(raw) ?? 0).round().toString();
+      }
+    }
     _loaded = true;
   }
 
@@ -107,6 +115,25 @@ class _InformationsTabState extends ConsumerState<InformationsTab> {
                 ],
               ),
               const SizedBox(height: AppTheme.spaceLg),
+              const Divider(),
+              const SizedBox(height: AppTheme.spaceLg),
+              Text(strings.settingsSectionMilkPrices, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: AppTheme.spaceSm),
+              ResponsiveFormGrid(
+                children: [
+                  _field(
+                    SettingsKeys.prixLaitBase,
+                    strings.settingsFieldPrixLaitBase,
+                    keyboardType: TextInputType.number,
+                  ),
+                  _field(
+                    SettingsKeys.prixLaitSubventionne,
+                    strings.settingsFieldPrixLaitSubventionne,
+                    keyboardType: TextInputType.number,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.spaceLg),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: FilledButton.icon(
@@ -128,9 +155,10 @@ class _InformationsTabState extends ConsumerState<InformationsTab> {
     );
   }
 
-  Widget _field(String key, String label) {
+  Widget _field(String key, String label, {TextInputType? keyboardType}) {
     return TextField(
       controller: _controllers[key],
+      keyboardType: keyboardType,
       decoration: InputDecoration(labelText: label),
     );
   }

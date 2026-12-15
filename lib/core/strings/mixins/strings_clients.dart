@@ -26,6 +26,9 @@ mixin ClientsStringsMixin {
   String get clientsFieldNif => isAr ? 'الرقم الجبائي (NIF)' : 'NIF';
   String get clientsFieldNis => isAr ? 'الرقم الإحصائي (NIS)' : 'NIS';
   String get clientsFieldArticle => isAr ? 'رقم المقال (Article)' : "N° Article";
+  String get clientsFieldEleveurLink => isAr ? 'مربّي مرتبط (اختياري)' : 'Éleveur lié (optionnel)';
+  String get clientsEleveurLinkNone => isAr ? 'لا شيء — عميل فقط' : 'Aucun — client uniquement';
+  String get clientsLinkedEleveurTooltip => isAr ? 'مرتبط بمربّي' : 'Lié à un éleveur';
 
   // ClientHistoryDialog
   String clientsHistoryTitle(String nom) => isAr ? 'السجل — $nom' : 'Historique — $nom';
@@ -39,6 +42,8 @@ mixin ClientsStringsMixin {
   String get clientsCurrentBalanceLabel => isAr ? 'الرصيد الحالي :' : 'Solde actuel :';
   String get clientsFieldMontantPaye => isAr ? 'المبلغ المدفوع (دج)' : 'Montant payé (DA)';
   String get clientsInvalidMontant => isAr ? 'مبلغ غير صالح' : 'Montant invalide';
+  String get clientsMontantExceedsBalance =>
+      isAr ? 'لا يمكن أن يتجاوز المبلغ الرصيد الحالي' : 'Le montant ne peut pas dépasser le solde actuel';
   String get clientsFieldPaymentMode => isAr ? 'طريقة الدفع' : 'Mode de paiement';
   String get clientsFieldLibelle => isAr ? 'البيان (اختياري)' : 'Libellé (optionnel)';
 }

@@ -59,7 +59,7 @@ test/
 4. **Prices and tax rates are copied into document lines** at validation (old invoices must not change if a product price changes).
 5. **Tax rates are in a settings table, never hard-coded**: TVA (0% exonéré / 19%), and Droit de timbre applied **only when payment mode = Espèces**. Implement the timbre as a configurable bracket table (default: 1%). The client's accountant will confirm the rates.
 6. **One ledger per third party** (`tiers_movements`: debit/credit). A breeder taking feed on credit = debit; milk delivered = credit. The milk payment statement shows the net amount → this is the **compensation (المقاصة)** automatically.
-7. Every amount is stored as integer **centimes** (int), never double.
+7. Every amount is stored as integer **whole dinars (DA)** (int), never double — no centime subdivision; the cooperative never deals in fractional DA.
 8. Every sensitive action (validate, cancel, delete, login, backup) is written to `audit_log`.
 
 ## Roles
@@ -142,6 +142,7 @@ A backup must contain **ALL data**: every table (users and passwords hashes, rol
 - `fournisseurs` (id, nom, adresse, nif, nis, article, rc, telephone)
 - `laiteries` (id, nom, adresse, telephone)
 - `produits` (id, code, designation, unite, prix_achat, prix_vente, tva_rate, stock_initial, stock_min, active)
+- `produit_unites` (id, nom) — configurable list of units offered in the produit form (seeded with Qx/Sac 50kg/Kg); editable from Paramètres.
 - `stock_movements` (id, produit_id, type IN/OUT/ADJUST, quantite, date, document_id, note)
 - `documents` (id, type FACTURE/BL/AVOIR/BON_ENTREE, numero, annee, date, tiers_type, tiers_id, statut DRAFT/VALIDATED/CANCELLED, payment_mode, total_ht, total_tva, timbre, total_ttc, vehicule_matricule, chauffeur, avoir_of_id, created_by)
 - `document_lines` (id, document_id, produit_id, designation, quantite, prix_unitaire, tva_rate, total_ht)
@@ -155,4 +156,4 @@ A backup must contain **ALL data**: every table (users and passwords hashes, rol
 - `expenses` (id, category_id, date, montant, libelle, payment_mode, user_id)
 - `audit_log` (id, user_id, action, entity, entity_id, details, created_at)
 
-All money columns = int (centimes). All dates = DateTime.
+All money columns = int (whole dinars, no centimes). All dates = DateTime.

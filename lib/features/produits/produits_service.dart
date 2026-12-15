@@ -2,9 +2,6 @@ import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
 
-/// Valid values for `produits.unite` (CLAUDE.md Phase 2: Qx / Sac 50kg / Kg).
-const List<String> produitUnites = ['Qx', 'Sac 50kg', 'Kg'];
-
 /// CRUD for feed/livestock products. Create/edit/delete are restricted to
 /// ADMIN/GERANT (CAISSIER is data entry only, see CLAUDE.md roles); checked
 /// here, not only hidden in the UI.

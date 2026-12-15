@@ -115,4 +115,5 @@ mixin VentesStringsMixin {
   String get ventesLineQte => isAr ? 'الكمية' : 'Qté';
   String get ventesLinePrix => isAr ? 'السعر (دج)' : 'Prix (DA)';
   String get ventesLineTva => isAr ? 'الرسم على القيمة المضافة %' : 'TVA %';
+  String ventesLineStockDisponible(String qty) => isAr ? 'المتوفر : $qty' : 'Dispo : $qty';
 }

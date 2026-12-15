@@ -22,24 +22,36 @@ class StockService {
 
   final AppDatabase _db;
 
+  /// A single joined query (rather than a `.watch()` on `produits` plus a
+  /// one-shot `.get()` on `stock_movements`) so Drift's reactivity tracks
+  /// *both* tables — a new movement (purchase, sale, adjustment) used to
+  /// only show up after a hot reload, since inserting it never touches
+  /// `produits` and so never re-triggered the old two-step query.
   Stream<List<StockState>> watchStockState() {
-    final produitsQuery = _db.select(_db.produits)..orderBy([(p) => OrderingTerm.asc(p.designation)]);
-    return produitsQuery.watch().asyncMap((produits) async {
-      final movements = await _db.select(_db.stockMovements).get();
-      final byProduit = <int, List<StockMovement>>{};
-      for (final m in movements) {
-        byProduit.putIfAbsent(m.produitId, () => []).add(m);
+    final query = _db.select(_db.produits).join([
+      leftOuterJoin(_db.stockMovements, _db.stockMovements.produitId.equalsExp(_db.produits.id)),
+    ])
+      ..orderBy([OrderingTerm.asc(_db.produits.designation)]);
+    return query.watch().map((rows) {
+      final produits = <int, Produit>{};
+      final byProduit = <int, List<StockMovementAmount>>{};
+      for (final row in rows) {
+        final produit = row.readTable(_db.produits);
+        produits[produit.id] = produit;
+        final movement = row.readTableOrNull(_db.stockMovements);
+        if (movement != null) {
+          byProduit
+              .putIfAbsent(produit.id, () => [])
+              .add(StockMovementAmount(type: movement.type, quantite: movement.quantite));
+        }
       }
       return [
-        for (final produit in produits)
+        for (final produit in produits.values)
           StockState(
             produit: produit,
             current: computeCurrentStock(
               stockInitial: produit.stockInitial,
-              movements: [
-                for (final m in byProduit[produit.id] ?? const <StockMovement>[])
-                  StockMovementAmount(type: m.type, quantite: m.quantite),
-              ],
+              movements: byProduit[produit.id] ?? const [],
             ),
           ),
       ];

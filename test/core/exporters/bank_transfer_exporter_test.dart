@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const lines = [
-    BankTransferLine(beneficiaryName: 'Bentaleb Ahmed', rib: '00123456789012345678', amountCentimes: 123456),
-    BankTransferLine(beneficiaryName: 'Cherif Mohamed', rib: '00000000001234567890', amountCentimes: 50000),
+    BankTransferLine(beneficiaryName: 'Bentaleb Ahmed', rib: '00123456789012345678', montantDa: 1235),
+    BankTransferLine(beneficiaryName: 'Cherif Mohamed', rib: '00000000001234567890', montantDa: 500),
   ];
 
   group('CsvBankTransferExporter', () {
@@ -18,16 +18,16 @@ void main() {
 
       expect(rows, hasLength(3)); // header + 2 beneficiaries
       expect(rows[0], 'Beneficiaire;RIB;Montant');
-      expect(rows[1], 'Bentaleb Ahmed;00123456789012345678;1234,56');
+      expect(rows[1], 'Bentaleb Ahmed;00123456789012345678;1235,00');
       expect(rows[2], 'Cherif Mohamed;00000000001234567890;500,00');
     });
 
-    test('formats the raw centimes amount as an integer when configured', () {
+    test('formats the whole-dinar amount as a plain integer when configured', () {
       final csv = utf8.decode(
-        const CsvBankTransferExporter().build(lines, const BankTransferExportConfig(amountAsRawCentimes: true)),
+        const CsvBankTransferExporter().build(lines, const BankTransferExportConfig(amountAsRawInteger: true)),
       );
-      expect(csv, contains(';123456'));
-      expect(csv, contains(';50000'));
+      expect(csv, contains(';1235'));
+      expect(csv, contains(';500'));
     });
 
     test('respects a custom field order, separator and decimal separator', () {
@@ -39,11 +39,11 @@ void main() {
       );
       final csv = utf8.decode(const CsvBankTransferExporter().build(lines, config));
       final firstRow = csv.trim().split('\n').first;
-      expect(firstRow, '00123456789012345678|1234.56|Bentaleb Ahmed');
+      expect(firstRow, '00123456789012345678|1235.00|Bentaleb Ahmed');
     });
 
     test('escapes a beneficiary name containing the field separator', () {
-      const withComma = [BankTransferLine(beneficiaryName: 'Nom, Avec Virgule', rib: '00000000000000000001', amountCentimes: 100)];
+      const withComma = [BankTransferLine(beneficiaryName: 'Nom, Avec Virgule', rib: '00000000000000000001', montantDa: 1)];
       final csv = utf8.decode(
         const CsvBankTransferExporter().build(withComma, const BankTransferExportConfig(fieldSeparator: ',')),
       );

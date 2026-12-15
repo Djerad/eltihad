@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/next_code.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../clients_providers.dart';
+import 'eleveur_link_field.dart';
 
 /// Create/edit a client.
 class ClientFormDialog extends ConsumerStatefulWidget {
@@ -30,6 +32,7 @@ class _ClientFormDialogState extends ConsumerState<ClientFormDialog> {
   late final TextEditingController _nisController;
   late final TextEditingController _articleController;
   late final TextEditingController _activiteController;
+  int? _isEleveurId;
   bool _saving = false;
 
   bool get _isEditing => widget.client != null;
@@ -47,6 +50,12 @@ class _ClientFormDialogState extends ConsumerState<ClientFormDialog> {
     _nisController = TextEditingController(text: c?.nis ?? '');
     _articleController = TextEditingController(text: c?.article ?? '');
     _activiteController = TextEditingController(text: c?.activite ?? '');
+    _isEleveurId = c?.isEleveurId;
+
+    if (!_isEditing) {
+      final existingCodes = ref.read(clientsListProvider).valueOrNull?.map((x) => x.code) ?? const [];
+      _codeController.text = nextSequentialCode(existingCodes, 'CLI-');
+    }
   }
 
   @override
@@ -85,6 +94,7 @@ class _ClientFormDialogState extends ConsumerState<ClientFormDialog> {
             nis: Value(_orNull(_nisController.text)),
             article: Value(_orNull(_articleController.text)),
             activite: Value(_orNull(_activiteController.text)),
+            isEleveurId: Value(_isEleveurId),
           ),
         );
       } else {
@@ -99,6 +109,7 @@ class _ClientFormDialogState extends ConsumerState<ClientFormDialog> {
           nis: _nisController.text,
           article: _articleController.text,
           activite: _activiteController.text,
+          isEleveurId: _isEleveurId,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -196,6 +207,14 @@ class _ClientFormDialogState extends ConsumerState<ClientFormDialog> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: AppTheme.spaceMd),
+                const Divider(),
+                const SizedBox(height: AppTheme.spaceSm),
+                EleveurLinkField(
+                  currentClientId: widget.client?.id,
+                  selectedEleveurId: _isEleveurId,
+                  onChanged: (v) => setState(() => _isEleveurId = v),
                 ),
               ],
             ),

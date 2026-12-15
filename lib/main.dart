@@ -32,7 +32,6 @@ Future<void> main() async {
       await windowManager.show();
     });
   }
-
   final database = AppDatabase();
   if (kDebugMode) {
     await seedDemoData(database);

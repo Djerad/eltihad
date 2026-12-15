@@ -3758,6 +3758,194 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
   }
 }
 
+class $ProduitUnitesTable extends ProduitUnites
+    with TableInfo<$ProduitUnitesTable, ProduitUnite> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProduitUnitesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, nom];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'produit_unites';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProduitUnite> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProduitUnite map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProduitUnite(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+    );
+  }
+
+  @override
+  $ProduitUnitesTable createAlias(String alias) {
+    return $ProduitUnitesTable(attachedDatabase, alias);
+  }
+}
+
+class ProduitUnite extends DataClass implements Insertable<ProduitUnite> {
+  final int id;
+  final String nom;
+  const ProduitUnite({required this.id, required this.nom});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nom'] = Variable<String>(nom);
+    return map;
+  }
+
+  ProduitUnitesCompanion toCompanion(bool nullToAbsent) {
+    return ProduitUnitesCompanion(id: Value(id), nom: Value(nom));
+  }
+
+  factory ProduitUnite.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProduitUnite(
+      id: serializer.fromJson<int>(json['id']),
+      nom: serializer.fromJson<String>(json['nom']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nom': serializer.toJson<String>(nom),
+    };
+  }
+
+  ProduitUnite copyWith({int? id, String? nom}) =>
+      ProduitUnite(id: id ?? this.id, nom: nom ?? this.nom);
+  ProduitUnite copyWithCompanion(ProduitUnitesCompanion data) {
+    return ProduitUnite(
+      id: data.id.present ? data.id.value : this.id,
+      nom: data.nom.present ? data.nom.value : this.nom,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProduitUnite(')
+          ..write('id: $id, ')
+          ..write('nom: $nom')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, nom);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProduitUnite && other.id == this.id && other.nom == this.nom);
+}
+
+class ProduitUnitesCompanion extends UpdateCompanion<ProduitUnite> {
+  final Value<int> id;
+  final Value<String> nom;
+  const ProduitUnitesCompanion({
+    this.id = const Value.absent(),
+    this.nom = const Value.absent(),
+  });
+  ProduitUnitesCompanion.insert({
+    this.id = const Value.absent(),
+    required String nom,
+  }) : nom = Value(nom);
+  static Insertable<ProduitUnite> custom({
+    Expression<int>? id,
+    Expression<String>? nom,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nom != null) 'nom': nom,
+    });
+  }
+
+  ProduitUnitesCompanion copyWith({Value<int>? id, Value<String>? nom}) {
+    return ProduitUnitesCompanion(id: id ?? this.id, nom: nom ?? this.nom);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProduitUnitesCompanion(')
+          ..write('id: $id, ')
+          ..write('nom: $nom')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DocumentsTable extends Documents
     with TableInfo<$DocumentsTable, Document> {
   @override
@@ -10682,6 +10870,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FournisseursTable fournisseurs = $FournisseursTable(this);
   late final $LaiteriesTable laiteries = $LaiteriesTable(this);
   late final $ProduitsTable produits = $ProduitsTable(this);
+  late final $ProduitUnitesTable produitUnites = $ProduitUnitesTable(this);
   late final $DocumentsTable documents = $DocumentsTable(this);
   late final $StockMovementsTable stockMovements = $StockMovementsTable(this);
   late final $DocumentLinesTable documentLines = $DocumentLinesTable(this);
@@ -10714,6 +10903,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     fournisseurs,
     laiteries,
     produits,
+    produitUnites,
     documents,
     stockMovements,
     documentLines,
@@ -13955,6 +14145,129 @@ typedef $$ProduitsTableProcessedTableManager =
       (Produit, $$ProduitsTableReferences),
       Produit,
       PrefetchHooks Function({bool stockMovementsRefs, bool documentLinesRefs})
+    >;
+typedef $$ProduitUnitesTableCreateCompanionBuilder =
+    ProduitUnitesCompanion Function({Value<int> id, required String nom});
+typedef $$ProduitUnitesTableUpdateCompanionBuilder =
+    ProduitUnitesCompanion Function({Value<int> id, Value<String> nom});
+
+class $$ProduitUnitesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProduitUnitesTable> {
+  $$ProduitUnitesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProduitUnitesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProduitUnitesTable> {
+  $$ProduitUnitesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProduitUnitesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProduitUnitesTable> {
+  $$ProduitUnitesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+}
+
+class $$ProduitUnitesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProduitUnitesTable,
+          ProduitUnite,
+          $$ProduitUnitesTableFilterComposer,
+          $$ProduitUnitesTableOrderingComposer,
+          $$ProduitUnitesTableAnnotationComposer,
+          $$ProduitUnitesTableCreateCompanionBuilder,
+          $$ProduitUnitesTableUpdateCompanionBuilder,
+          (
+            ProduitUnite,
+            BaseReferences<_$AppDatabase, $ProduitUnitesTable, ProduitUnite>,
+          ),
+          ProduitUnite,
+          PrefetchHooks Function()
+        > {
+  $$ProduitUnitesTableTableManager(_$AppDatabase db, $ProduitUnitesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProduitUnitesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProduitUnitesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProduitUnitesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+              }) => ProduitUnitesCompanion(id: id, nom: nom),
+          createCompanionCallback:
+              ({Value<int> id = const Value.absent(), required String nom}) =>
+                  ProduitUnitesCompanion.insert(id: id, nom: nom),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProduitUnitesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProduitUnitesTable,
+      ProduitUnite,
+      $$ProduitUnitesTableFilterComposer,
+      $$ProduitUnitesTableOrderingComposer,
+      $$ProduitUnitesTableAnnotationComposer,
+      $$ProduitUnitesTableCreateCompanionBuilder,
+      $$ProduitUnitesTableUpdateCompanionBuilder,
+      (
+        ProduitUnite,
+        BaseReferences<_$AppDatabase, $ProduitUnitesTable, ProduitUnite>,
+      ),
+      ProduitUnite,
+      PrefetchHooks Function()
     >;
 typedef $$DocumentsTableCreateCompanionBuilder =
     DocumentsCompanion Function({
@@ -19877,6 +20190,8 @@ class $AppDatabaseManager {
       $$LaiteriesTableTableManager(_db, _db.laiteries);
   $$ProduitsTableTableManager get produits =>
       $$ProduitsTableTableManager(_db, _db.produits);
+  $$ProduitUnitesTableTableManager get produitUnites =>
+      $$ProduitUnitesTableTableManager(_db, _db.produitUnites);
   $$DocumentsTableTableManager get documents =>
       $$DocumentsTableTableManager(_db, _db.documents);
   $$StockMovementsTableTableManager get stockMovements =>

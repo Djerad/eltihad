@@ -27,17 +27,17 @@ void main() {
       final gerant = await _seedUser(db, role: 'GERANT');
       final service = CaisseService(db);
 
-      await service.createManualMovement(actingUser: gerant, type: 'IN', montant: 500000, libelle: 'Apport');
-      await service.createManualMovement(actingUser: gerant, type: 'OUT', montant: 120000, libelle: 'Retrait');
+      await service.createManualMovement(actingUser: gerant, type: 'IN', montant: 5000, libelle: 'Apport');
+      await service.createManualMovement(actingUser: gerant, type: 'OUT', montant: 1200, libelle: 'Retrait');
 
       final balance = await service.watchBalance().first;
-      expect(balance, 380000);
+      expect(balance, 3800);
     });
 
     test('CAISSIER cannot record a manual movement', () async {
       final caissier = await _seedUser(db, role: 'CAISSIER');
       expect(
-        () => CaisseService(db).createManualMovement(actingUser: caissier, type: 'IN', montant: 1000, libelle: 'x'),
+        () => CaisseService(db).createManualMovement(actingUser: caissier, type: 'IN', montant: 10, libelle: 'x'),
         throwsA(isA<StateError>()),
       );
     });
@@ -61,7 +61,7 @@ void main() {
         actingUser: caissier,
         categoryId: categoryId,
         date: DateTime(2026, 4, 1),
-        montant: 50000,
+        montant: 500,
         paymentMode: 'Espèces',
         libelle: 'Carburant camion',
       );
@@ -69,7 +69,7 @@ void main() {
       final cash = await db.select(db.cashMovements).get();
       expect(cash, hasLength(1));
       expect(cash.single.type, 'OUT');
-      expect(cash.single.montant, 50000);
+      expect(cash.single.montant, 500);
     });
 
     test('a Chèque expense does not touch the cash register', () async {
@@ -81,7 +81,7 @@ void main() {
         actingUser: caissier,
         categoryId: categoryId,
         date: DateTime(2026, 4, 1),
-        montant: 50000,
+        montant: 500,
         paymentMode: 'Chèque',
       );
 
@@ -97,7 +97,7 @@ void main() {
         actingUser: caissier,
         categoryId: categoryId,
         date: DateTime(2026, 4, 1),
-        montant: 50000,
+        montant: 500,
         paymentMode: 'Espèces',
       );
       final expenseId = (await db.select(db.expenses).get()).single.id;
@@ -122,7 +122,7 @@ void main() {
         actingUser: caissier,
         categoryId: categoryId,
         date: DateTime.now(),
-        montant: 1000,
+        montant: 10,
         paymentMode: 'Espèces',
       );
       expect(await db.select(db.expenses).get(), hasLength(1));
@@ -143,7 +143,7 @@ void main() {
         date: DateTime(2026, 4, 1),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0.19),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0.19),
         ],
       );
       await VentesService(db).validate(actingUser: caissier, documentId: venteId);
@@ -178,7 +178,64 @@ void main() {
         () => ClientsService(db).recordPayment(
           actingUser: caissier,
           clientId: clientId,
-          montant: 1000,
+          montant: 10,
+          paymentMode: 'Espèces',
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('a payment cannot exceed the client\'s current balance (would go negative)', () async {
+      final gerant = await _seedUser(db, role: 'GERANT');
+      final produitId = await _seedProduit(db);
+      final clientId = await _seedClient(db);
+
+      final venteId = await VentesService(db).createDraft(
+        actingUser: gerant,
+        type: 'FACTURE',
+        clientId: clientId,
+        date: DateTime(2026, 4, 1),
+        paymentMode: 'Crédit',
+        lines: [
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 1, prixUnitaire: 3200, tvaRate: 0),
+        ],
+      );
+      await VentesService(db).validate(actingUser: gerant, documentId: venteId);
+
+      final clientsService = ClientsService(db);
+      final balances = await clientsService.watchBalances().first;
+      final owed = balances.firstWhere((b) => b.client.id == clientId).balance;
+
+      expect(
+        () => clientsService.recordPayment(
+          actingUser: gerant,
+          clientId: clientId,
+          montant: owed + 1,
+          paymentMode: 'Espèces',
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      // Exactly the balance is still allowed.
+      await clientsService.recordPayment(
+        actingUser: gerant,
+        clientId: clientId,
+        montant: owed,
+        paymentMode: 'Espèces',
+      );
+      final finalBalance =
+          (await clientsService.watchBalances().first).firstWhere((b) => b.client.id == clientId).balance;
+      expect(finalBalance, 0);
+    });
+
+    test('a payment is rejected when there is no outstanding balance at all', () async {
+      final gerant = await _seedUser(db, role: 'GERANT');
+      final clientId = await _seedClient(db);
+      expect(
+        () => ClientsService(db).recordPayment(
+          actingUser: gerant,
+          clientId: clientId,
+          montant: 1,
           paymentMode: 'Espèces',
         ),
         throwsA(isA<StateError>()),
@@ -190,14 +247,14 @@ void main() {
     test('computeFinance combines feed sales, COGS, milk margin and expenses', () async {
       final caissier = await _seedUser(db, role: 'CAISSIER');
       final gerant = await _seedUser(db, role: 'GERANT');
-      final produitId = await _seedProduit(db, prixAchat: 280000, prixVente: 320000);
+      final produitId = await _seedProduit(db, prixAchat: 2800, prixVente: 3200);
       final clientId = await _seedClient(db);
       final fournisseurId = await _seedFournisseur(db);
       final eleveurId = await _seedEleveur(db);
       final laiterieId = await _seedLaiterie(db);
       final categoryId = await _seedCategory(db);
 
-      // Feed sale: 10 units at 320000, cost 280000 each -> COGS line = 2 800 000.
+      // Feed sale: 10 units at 3200, cost 2800 each -> COGS line = 28 000.
       final venteId = await VentesService(db).createDraft(
         actingUser: caissier,
         type: 'FACTURE',
@@ -205,7 +262,7 @@ void main() {
         date: DateTime(2026, 4, 5),
         paymentMode: 'Espèces',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0),
         ],
       );
       await VentesService(db).validate(actingUser: caissier, documentId: venteId);
@@ -215,31 +272,32 @@ void main() {
         actingUser: gerant,
         fournisseurId: fournisseurId,
         date: DateTime(2026, 4, 2),
+        paymentMode: 'Crédit',
         lines: [
-          AchatLineInput(produitId: produitId, designation: 'Son de blé', quantite: 50, prixUnitaire: 280000, tvaRate: 0),
+          AchatLineInput(produitId: produitId, designation: 'Son de blé', quantite: 50, prixUnitaire: 2800, tvaRate: 0),
         ],
       );
       await AchatsService(db).validate(actingUser: gerant, documentId: achatId);
 
-      // Milk: delivered 100L at 6000 (revenue 600 000), collected 100L at 4500 (cost 450 000) -> margin 150 000.
+      // Milk: delivered 100L at 60 (revenue 6 000), collected 100L at 45 (cost 4 500) -> margin 1 500.
       await db.into(db.milkDeliveries).insert(
-            MilkDeliveriesCompanion.insert(laiterieId: laiterieId, date: DateTime(2026, 4, 10), litres: 100, prixUnitaire: 6000),
+            MilkDeliveriesCompanion.insert(laiterieId: laiterieId, date: DateTime(2026, 4, 10), litres: 100, prixUnitaire: 60),
           );
       await db.into(db.milkCollections).insert(
             MilkCollectionsCompanion.insert(
               eleveurId: eleveurId,
               date: DateTime(2026, 4, 10),
               litresMatin: const Value(100),
-              prixUnitaire: 4500,
+              prixUnitaire: 45,
             ),
           );
 
-      // Expense: 80 000.
+      // Expense: 800.
       await DepensesService(db).create(
         actingUser: caissier,
         categoryId: categoryId,
         date: DateTime(2026, 4, 15),
-        montant: 80000,
+        montant: 800,
         paymentMode: 'Espèces',
       );
 
@@ -248,18 +306,18 @@ void main() {
         end: DateTime(2026, 4, 30),
       );
 
-      expect(finance.feedSalesHt, 3200000); // 10 * 320000, no TVA
-      expect(finance.cogs, 2800000); // 10 * 280000
-      expect(finance.milkMargin, 150000); // 600000 - 450000
-      expect(finance.turnover, 3200000 + 150000);
-      expect(finance.grossProfit, 3200000 - 2800000);
-      expect(finance.totalExpenses, 80000);
-      expect(finance.netProfit, finance.grossProfit - 80000);
+      expect(finance.feedSalesHt, 32000); // 10 * 3200, no TVA
+      expect(finance.cogs, 28000); // 10 * 2800
+      expect(finance.milkMargin, 1500); // 6000 - 4500
+      expect(finance.turnover, 32000 + 1500);
+      expect(finance.grossProfit, 32000 - 28000);
+      expect(finance.totalExpenses, 800);
+      expect(finance.netProfit, finance.grossProfit - 800);
     });
 
     test('an AVOIR in the period subtracts back out of turnover and COGS', () async {
       final gerant = await _seedUser(db, role: 'GERANT');
-      final produitId = await _seedProduit(db, prixAchat: 280000, prixVente: 320000);
+      final produitId = await _seedProduit(db, prixAchat: 2800, prixVente: 3200);
       final clientId = await _seedClient(db);
 
       final venteId = await VentesService(db).createDraft(
@@ -269,7 +327,7 @@ void main() {
         date: DateTime(2026, 4, 5),
         paymentMode: 'Crédit',
         lines: [
-          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 320000, tvaRate: 0),
+          VenteLineInput(produitId: produitId, designation: 'Son de blé', quantite: 10, prixUnitaire: 3200, tvaRate: 0),
         ],
       );
       await VentesService(db).validate(actingUser: gerant, documentId: venteId);
@@ -291,21 +349,23 @@ void main() {
       final gerant = await _seedUser(db, role: 'GERANT');
       final clientId = await _seedClient(db);
 
-      await CaisseService(db).createManualMovement(actingUser: gerant, type: 'IN', montant: 200000, libelle: 'Apport');
-      await ClientsService(db).recordPayment(actingUser: gerant, clientId: clientId, montant: 1000, paymentMode: 'Chèque');
+      await CaisseService(db).createManualMovement(actingUser: gerant, type: 'IN', montant: 2000, libelle: 'Apport');
       await db.into(db.tiersMovements).insert(
             TiersMovementsCompanion.insert(
               tiersType: 'CLIENT',
               tiersId: clientId,
               date: DateTime.now(),
-              debit: const Value(50000),
+              debit: const Value(500),
             ),
           );
+      // The payment must come after the debit exists: a payment can never
+      // exceed the balance at the time it's recorded.
+      await ClientsService(db).recordPayment(actingUser: gerant, clientId: clientId, montant: 10, paymentMode: 'Chèque');
 
       final service = DashboardService(db);
-      expect(await service.computeCashBalanceNow(), 200000);
-      // Debit 50000 minus the 1000 credit payment just recorded.
-      expect(await service.computeTotalCreances(), 49000);
+      expect(await service.computeCashBalanceNow(), 2000);
+      // Debit 500 minus the 10 credit payment just recorded.
+      expect(await service.computeTotalCreances(), 490);
     });
   });
 }
@@ -328,7 +388,7 @@ Future<int> _seedCategory(AppDatabase db) {
       );
 }
 
-Future<int> _seedProduit(AppDatabase db, {int prixAchat = 280000, int prixVente = 320000}) {
+Future<int> _seedProduit(AppDatabase db, {int prixAchat = 2800, int prixVente = 3200}) {
   return db.into(db.produits).insert(
         ProduitsCompanion.insert(
           code: 'PRD-${DateTime.now().microsecondsSinceEpoch}',

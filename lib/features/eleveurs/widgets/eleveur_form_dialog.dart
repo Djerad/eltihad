@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calculations/rib.dart';
 import '../../../core/providers/locale_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/next_code.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/searchable_dropdown_field.dart';
 import '../../../database/app_database.dart';
 import '../../auth/auth_providers.dart';
 import '../eleveurs_providers.dart';
@@ -51,6 +53,11 @@ class _EleveurFormDialogState extends ConsumerState<EleveurFormDialog> {
     _adresseController = TextEditingController(text: e?.adresse ?? '');
     _ribController = TextEditingController(text: e?.rib ?? '');
     _compteType = e?.compteType;
+
+    if (!_isEditing) {
+      final existingCodes = ref.read(eleveursListProvider).valueOrNull?.map((x) => x.code) ?? const [];
+      _codeController.text = nextSequentialCode(existingCodes, 'ELV-');
+    }
   }
 
   @override
@@ -221,15 +228,17 @@ class _EleveurFormDialogState extends ConsumerState<EleveurFormDialog> {
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: AppTheme.spaceMd),
-                DropdownButtonFormField<String?>(
-                  initialValue: _compteType,
+                SearchableDropdownField<String>(
+                  items: const ['', 'CCP', 'CPA'],
+                  itemLabel: (v) => switch (v) {
+                    'CCP' => strings.eleveursCompteTypeCcp,
+                    'CPA' => strings.eleveursCompteTypeCpa,
+                    _ => strings.eleveursCompteTypeNonSpecifie,
+                  },
+                  value: _compteType ?? '',
+                  enabled: _orNull(_ribController.text) != null,
                   decoration: InputDecoration(labelText: strings.eleveursFieldCompteType),
-                  items: [
-                    DropdownMenuItem(value: null, child: Text(strings.eleveursCompteTypeNonSpecifie)),
-                    DropdownMenuItem(value: 'CCP', child: Text(strings.eleveursCompteTypeCcp)),
-                    DropdownMenuItem(value: 'CPA', child: Text(strings.eleveursCompteTypeCpa)),
-                  ],
-                  onChanged: _orNull(_ribController.text) == null ? null : (v) => setState(() => _compteType = v),
+                  onChanged: (v) => setState(() => _compteType = (v == null || v.isEmpty) ? null : v),
                 ),
               ],
             ),

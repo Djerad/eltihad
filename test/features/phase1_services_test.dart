@@ -126,6 +126,40 @@ void main() {
         throwsA(isA<StateError>()),
       );
     });
+
+    test('creating a breeder also creates a linked client, with the breeder/client fields mirrored', () async {
+      final gerant = await _seedUser(db, role: 'GERANT');
+      final service = EleveursService(db);
+
+      await service.create(
+        actingUser: gerant,
+        code: 'ELV-300',
+        nom: 'Benali',
+        prenom: 'Karim',
+        telephone: '0661111111',
+        adresse: 'Souk Ahras',
+      );
+
+      final eleveur = await (db.select(db.eleveurs)..where((e) => e.code.equals('ELV-300'))).getSingle();
+      final client = await (db.select(db.clients)..where((c) => c.isEleveurId.equals(eleveur.id))).getSingle();
+
+      expect(client.nom, 'Benali Karim');
+      expect(client.telephone, '0661111111');
+      expect(client.adresse, 'Souk Ahras');
+      expect(client.isEleveurId, eleveur.id);
+    });
+
+    test('the auto-created client code keeps incrementing alongside manually created clients', () async {
+      final gerant = await _seedUser(db, role: 'GERANT');
+      final service = EleveursService(db);
+
+      await db.into(db.clients).insert(ClientsCompanion.insert(code: 'CLI-001', nom: 'Existant'));
+      await service.create(actingUser: gerant, code: 'ELV-301', nom: 'Deuxième éleveur');
+
+      final eleveur = await (db.select(db.eleveurs)..where((e) => e.code.equals('ELV-301'))).getSingle();
+      final client = await (db.select(db.clients)..where((c) => c.isEleveurId.equals(eleveur.id))).getSingle();
+      expect(client.code, 'CLI-002');
+    });
   });
 
   group('SettingsService users (ADMIN only)', () {

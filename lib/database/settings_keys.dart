@@ -13,7 +13,7 @@ class SettingsKeys {
   static const telephone = 'coop_telephone';
   static const logoPath = 'coop_logo_path';
 
-  /// DA/liter milk purchase prices (centimes), Phase 4: base and
+  /// DA/liter milk purchase prices (whole dinars), Phase 4: base and
   /// state-subsidized rate. Never hard-coded in the milk entry screen.
   static const prixLaitBase = 'lait_prix_base';
   static const prixLaitSubventionne = 'lait_prix_subventionne';
@@ -33,5 +33,16 @@ class SettingsKeys {
   /// French regardless of this setting.
   static const language = 'app_language';
 
-  static const all = [nom, adresse, nif, nis, article, ribCpa, telephone, logoPath];
+  static const all = [
+    nom,
+    adresse,
+    nif,
+    nis,
+    article,
+    ribCpa,
+    telephone,
+    logoPath,
+    prixLaitBase,
+    prixLaitSubventionne,
+  ];
 }

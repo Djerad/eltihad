@@ -47,7 +47,7 @@ String _fieldValue(BankTransferLine line, BankTransferField field, BankTransferE
     switch (field) {
       BankTransferField.beneficiaryName => _escapeField(line.beneficiaryName, config.fieldSeparator),
       BankTransferField.rib => line.rib,
-      BankTransferField.amount => _formatAmount(line.amountCentimes, config),
+      BankTransferField.amount => _formatAmount(line.montantDa, config),
     };
 
 /// Wraps the value in double quotes (doubling any embedded quote) if it
@@ -58,11 +58,9 @@ String _escapeField(String value, String separator) {
   return '"${value.replaceAll('"', '""')}"';
 }
 
-String _formatAmount(int centimes, BankTransferExportConfig config) {
-  if (config.amountAsRawCentimes) return centimes.toString();
-  final whole = centimes ~/ 100;
-  final fraction = (centimes % 100).toString().padLeft(2, '0');
-  return '$whole${config.decimalSeparator}$fraction';
+String _formatAmount(int montantDa, BankTransferExportConfig config) {
+  if (config.amountAsRawInteger) return montantDa.toString();
+  return '$montantDa${config.decimalSeparator}00';
 }
 
 /// Provisional CSV exporter (CLAUDE.md section 5: "implement a

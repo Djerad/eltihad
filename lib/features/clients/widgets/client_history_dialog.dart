@@ -14,7 +14,7 @@ class ClientHistoryDialog extends ConsumerWidget {
   final Client client;
 
   static final _dateFormat = DateFormat('dd/MM/yyyy', 'fr_FR');
-  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 2);
+  static final _amountFormat = NumberFormat.currency(locale: 'fr_FR', symbol: 'DA', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,7 +50,7 @@ class ClientHistoryDialog extends ConsumerWidget {
                       style: TextStyle(color: color, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  title: Text(_amountFormat.format(amount / 100)),
+                  title: Text(_amountFormat.format(amount)),
                   subtitle: Text(m.libelle ?? ''),
                   trailing: Text(_dateFormat.format(m.date)),
                 );
